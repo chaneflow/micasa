@@ -1,0 +1,39 @@
+.avatar-circle {
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.avatar-circle.is-stacked {
+  border: 4rpx solid var(--c-card);
+  margin-left: -16rpx;
+}
+
+.av-c0 {
+  background-color: var(--c-primary-tint);
+  color: var(--c-primary-text);
+}
+
+.av-c1 {
+  background-color: var(--c-sage-tint);
+  color: var(--c-sage-text);
+}
+
+.av-c2 {
+  background-color: var(--c-malt-tint);
+  color: var(--c-malt-text);
+}
+
+.av-c3 {
+  background-color: var(--c-mist-tint);
+  color: var(--c-mist-text);
+}
+
+.av-c4 {
+  background-color: var(--c-rose-tint);
+  color: var(--c-rose-text);
+}

@@ -1,0 +1,8 @@
+{
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "nav-bar": "/components/nav-bar/index",
+    "privacy-popup": "/components/privacy-popup/index",
+    "name-avatar": "/components/name-avatar/index"
+  }
+}

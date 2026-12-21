@@ -1,0 +1,695 @@
+/**
+ * 核心领域查询、序列化与事务写入服务
+ * 集中维护菜品永久登场去重场次、本场热度、回执 Upsert 事务、菜单墙聚合与工作台忌口碰撞数据。
+ */
+import crypto from 'node:crypto';
+import { nowIso, parseJsonSafe, getSetting } from '../db/index.js';
+import { generateInviteToken } from './inviteToken.js';
+import { HttpError } from '../middleware/errorHandler.js';
+
+/** 根据微信 openid 生成稳定且脱敏的 4 位唯一短标识（后台代建账号统一标为「代建」） */
+export function computeWxTag(openid) {
+  if (!openid || typeof openid !== 'string') return '';
+  if (openid.startsWith('manual_')) return '代建';
+  return crypto.createHash('sha256').update(openid).digest('hex').slice(0, 4).toUpperCase();
+}
+
+/**
+ * 构建同列表重名自动消歧解析器
+ * 仅当同一批记录中存在 2 个及以上不同微信号使用相同姓名时，自动附加「(#微信短标识)」区分；
+ * 不重名时保持原样干净展示，避免冗余干扰。
+ */
+export function buildDisplayNameResolver(
+  rows,
+  { nameKey = 'real_name', openidKey = 'openid', userIdKey = 'user_id', fallback = '未登记来客' } = {}
+) {
+  const nameToUsers = new Map();
+  for (const row of rows) {
+    const base = String(row[nameKey] || '').trim() || fallback;
+    const norm = base.toLowerCase();
+    if (!nameToUsers.has(norm)) {
+      nameToUsers.set(norm, new Set());
+    }
+    nameToUsers.get(norm).add(row[userIdKey]);
+  }
+  const dupNames = new Set();
+  for (const [norm, userSet] of nameToUsers.entries()) {
+    if (userSet.size > 1) {
+      dupNames.add(norm);
+    }
+  }
+
+  return (row) => {
+    const base = String(row[nameKey] || '').trim() || fallback;
+    if (!dupNames.has(base.toLowerCase())) {
+      return base;
+    }
+    const tag = computeWxTag(row[openidKey]);
+    return tag ? `${base} (#${tag})` : `${base} (#${row[userIdKey]})`;
+  };
+}
+
+/** 格式化来客/主人用户记录 */
+export function formatUser(row) {
+  if (!row) return null;
+  const wxTag = computeWxTag(row.openid);
+  return {
+    id: row.id,
+    openid: row.openid,
+    wxTag,
+    isManual: String(row.openid || '').startsWith('manual_'),
+    realName: row.real_name,
+    isRegistered: Boolean(row.real_name && row.real_name.trim().length > 0),
+    isHost: row.is_host === 1,
+    isBlocked: row.is_blocked === 1,
+    dietaryTags: parseJsonSafe(row.dietary_tags, []),
+    dietaryNote: row.dietary_note || '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/** 格式化聚会场次记录（按角色按需附带明文口令、划勾状态与 HMAC inviteToken） */
+export function formatGathering(row, options = {}) {
+  if (!row) return null;
+  const issueNo = row.issue_no || `Vol.${String(row.id).padStart(2, '0')}`;
+  const result = {
+    id: row.id,
+    issueNo,
+    title: row.title,
+    coverUrl: row.cover_url || '',
+    eventDate: row.event_date || '',
+    eventTime: row.event_time || '',
+    announcement: row.announcement || '',
+    hasInviteCode: Boolean(row.invite_code),
+    kitchenStatus: row.kitchen_status || 'received',
+    kitchenUpdatedAt: row.kitchen_updated_at || row.updated_at,
+    status: row.status,
+    isDefault: row.is_default === 1,
+    guideVisibility: row.guide_visibility || 'verified',
+    moduleOverrides: parseJsonSafe(row.module_overrides, {}),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+
+  if (options.includeInviteCode) {
+    result.inviteCode = row.invite_code || '';
+  }
+  if (options.includeCheckedState) {
+    result.checkedState = parseJsonSafe(row.checked_state, {});
+  }
+  if (options.includeInviteToken && options.jwtSecret) {
+    result.inviteToken = generateInviteToken(options.jwtSecret, row.id, row.invite_code);
+  }
+  return result;
+}
+
+/**
+ * 查询全部菜品并计算永久登场去重场次与本场热度
+ * 永久场次口径：base_gathering_count + COUNT(DISTINCT active & going gathering_id)
+ */
+export function getDishesWithStats(db, { gatheringId = null, includeUnavailable = true } = {}) {
+  const whereClause = includeUnavailable ? '' : 'WHERE d.is_available = 1';
+  const rows = db
+    .prepare(
+      `SELECT
+        d.*,
+        c.name AS category_name,
+        c.sort_order AS category_sort_order,
+        (
+          SELECT COUNT(DISTINCT o.gathering_id)
+          FROM order_items oi
+          INNER JOIN orders o ON o.id = oi.order_id
+          WHERE oi.dish_id = d.id
+            AND o.status = 'active'
+            AND o.rsvp_status = 'going'
+        ) AS db_gathering_count
+       FROM dishes d
+       INNER JOIN categories c ON c.id = d.category_id
+       ${whereClause}
+       ORDER BY c.sort_order ASC, c.id ASC, d.sort_order ASC, d.id ASC`
+    )
+    .all();
+
+  const currentMap = new Map();
+  if (gatheringId) {
+    const curRows = db
+      .prepare(
+        `SELECT
+          oi.dish_id,
+          COUNT(DISTINCT o.user_id) AS people_count,
+          COALESCE(SUM(oi.quantity), 0) AS total_quantity
+         FROM order_items oi
+         INNER JOIN orders o ON o.id = oi.order_id
+         WHERE o.gathering_id = ?
+           AND o.status = 'active'
+           AND o.rsvp_status = 'going'
+           AND oi.dish_id IS NOT NULL
+         GROUP BY oi.dish_id`
+      )
+      .all(gatheringId);
+
+    for (const r of curRows) {
+      currentMap.set(r.dish_id, {
+        peopleCount: r.people_count,
+        totalQuantity: r.total_quantity,
+      });
+    }
+  }
+
+  return rows.map((d) => {
+    const cur = currentMap.get(d.id) || { peopleCount: 0, totalQuantity: 0 };
+    const dbCount = Number(d.db_gathering_count || 0);
+    const baseCount = Number(d.base_gathering_count || 0);
+    return {
+      id: d.id,
+      categoryId: d.category_id,
+      categoryName: d.category_name,
+      name: d.name,
+      description: d.description || '',
+      ingredientsHint: d.ingredients_hint || '',
+      thumbUrl: d.thumb_url || '',
+      imageUrl: d.image_url || '',
+      countMode: d.count_mode,
+      tags: parseJsonSafe(d.tags, []),
+      spicyLevel: d.spicy_level || '不辣',
+      baseGatheringCount: baseCount,
+      dbGatheringCount: dbCount,
+      totalGatheringCount: baseCount + dbCount,
+      currentCount: d.count_mode === 'portion' ? cur.totalQuantity : cur.peopleCount,
+      currentPeopleCount: cur.peopleCount,
+      currentQuantity: cur.totalQuantity,
+      isAvailable: d.is_available === 1,
+      sortOrder: d.sort_order,
+      createdAt: d.created_at,
+      updatedAt: d.updated_at,
+    };
+  });
+}
+
+/** 查询单条回执及其菜品明细（附带每道菜当前供应状态与缩略图） */
+export function getOrderWithItems(db, orderRow) {
+  if (!orderRow) return null;
+  const items = db
+    .prepare(
+      `SELECT
+        oi.id,
+        oi.dish_id,
+        oi.dish_name_snapshot,
+        oi.count_mode_snapshot,
+        oi.quantity,
+        d.is_available AS current_is_available,
+        d.thumb_url AS current_thumb_url
+       FROM order_items oi
+       LEFT JOIN dishes d ON d.id = oi.dish_id
+       WHERE oi.order_id = ?
+       ORDER BY oi.id ASC`
+    )
+    .all(orderRow.id)
+    .map((item) => ({
+      id: item.id,
+      dishId: item.dish_id,
+      dishName: item.dish_name_snapshot,
+      countMode: item.count_mode_snapshot,
+      quantity: item.quantity,
+      isAvailable: item.dish_id ? item.current_is_available === 1 : false,
+      thumbUrl: item.current_thumb_url || '',
+    }));
+
+  return {
+    id: orderRow.id,
+    gatheringId: orderRow.gathering_id,
+    userId: orderRow.user_id,
+    rsvpStatus: orderRow.rsvp_status,
+    partySize: orderRow.party_size,
+    eta: orderRow.eta || '',
+    activityIds: parseJsonSafe(orderRow.activity_ids, []),
+    activityTitles: parseJsonSafe(orderRow.activity_titles_snapshot, []),
+    customActivity: orderRow.custom_activity || '',
+    dietaryTags: parseJsonSafe(orderRow.dietary_tags_snapshot, []),
+    dietaryNote: orderRow.dietary_note_snapshot || '',
+    remark: orderRow.remark || '',
+    status: orderRow.status,
+    items,
+    createdAt: orderRow.created_at,
+    updatedAt: orderRow.updated_at,
+  };
+}
+
+/**
+ * 在单一 SQLite 事务内执行回执 Upsert
+ * 严格校验场次状态、锁单菜品冻结、停供菜品减份兼容（new_qty <= old_qty）及 vote/portion 数量语义。
+ */
+export function upsertOrderTx(db, { gathering, user, payload, isAdmin = false }) {
+  const tx = db.transaction(() => {
+    if (!isAdmin && (gathering.status === 'draft' || gathering.status === 'archived')) {
+      throw new HttpError(409, 4092, '当前场次未开放或已归档，无法提交');
+    }
+
+    const existingOrder = db
+      .prepare('SELECT * FROM orders WHERE gathering_id = ? AND user_id = ?')
+      .get(gathering.id, user.id);
+
+    const existingItems = existingOrder
+      ? db
+          .prepare('SELECT dish_id, quantity, dish_name_snapshot, count_mode_snapshot FROM order_items WHERE order_id = ?')
+          .all(existingOrder.id)
+      : [];
+
+    const existingItemMap = new Map();
+    for (const row of existingItems) {
+      if (row.dish_id) {
+        existingItemMap.set(row.dish_id, row.quantity);
+      }
+    }
+
+    // 合并重复 dishId
+    const dedupMap = new Map();
+    for (const item of payload.items || []) {
+      dedupMap.set(item.dishId, item.quantity);
+    }
+
+    const isDeclined = payload.rsvpStatus === 'declined';
+    const nextPartySize = isDeclined ? 0 : Math.max(1, Math.min(10, payload.partySize || 1));
+    const requestedItems = isDeclined
+      ? []
+      : Array.from(dedupMap.entries()).map(([dishId, quantity]) => ({ dishId, quantity }));
+
+    // 锁单校验（仅限制非管理员客人修改菜品）
+    if (!isAdmin && gathering.status === 'locked') {
+      const sameSize = requestedItems.length === existingItemMap.size;
+      const allSame =
+        sameSize &&
+        requestedItems.every((it) => existingItemMap.get(it.dishId) === it.quantity);
+
+      // 若客人切为 declined，或在已有订单上试图增删改菜品，锁单阶段不允许变更菜品
+      if (!allSame && !(isDeclined && existingItemMap.size === 0)) {
+        throw new HttpError(
+          409,
+          4093,
+          '主人已开始采买备菜，菜单已锁定，无法增删菜品，仍可修改到达时间、同行人数与备注'
+        );
+      }
+    }
+
+    // 校验菜品存在性、停供兼容规则和 vote/portion 数量语义
+    const resolvedItems = [];
+    for (const item of requestedItems) {
+      const dish = db.prepare('SELECT * FROM dishes WHERE id = ?').get(item.dishId);
+      if (!dish) {
+        throw new HttpError(400, 4005, '所选菜品不存在或已被删除');
+      }
+      const normalizedQty = dish.count_mode === 'vote' ? 1 : Math.max(1, Math.min(10, item.quantity));
+
+      if (!isAdmin && dish.is_available === 0) {
+        const oldQty = existingItemMap.get(dish.id) || 0;
+        if (oldQty === 0 || normalizedQty > oldQty) {
+          throw new HttpError(409, 4094, `「${dish.name}」今天不供应，无法新增或加份`);
+        }
+      }
+
+      resolvedItems.push({
+        dishId: dish.id,
+        dishName: dish.name,
+        countMode: dish.count_mode,
+        quantity: normalizedQty,
+      });
+    }
+
+    // 校验并快照活动标题
+    const uniqueActIds = isDeclined
+      ? []
+      : Array.from(new Set((payload.activityIds || []).map(Number)));
+    const activityTitles = [];
+    const validActIds = [];
+    if (uniqueActIds.length > 0) {
+      const placeholders = uniqueActIds.map(() => '?').join(',');
+      const actRows = db
+        .prepare(`SELECT id, title FROM activities WHERE id IN (${placeholders}) ORDER BY sort_order ASC, id ASC`)
+        .all(...uniqueActIds);
+      for (const a of actRows) {
+        validActIds.push(a.id);
+        activityTitles.push(a.title);
+      }
+    }
+
+    const now = nowIso();
+    const nextStatus = payload.status || 'active';
+
+    let orderId;
+    const isCreate = !existingOrder || existingOrder.status === 'cancelled';
+
+    if (existingOrder) {
+      orderId = existingOrder.id;
+      db.prepare(
+        `UPDATE orders SET
+          rsvp_status = ?,
+          party_size = ?,
+          eta = ?,
+          activity_ids = ?,
+          activity_titles_snapshot = ?,
+          custom_activity = ?,
+          dietary_tags_snapshot = ?,
+          dietary_note_snapshot = ?,
+          remark = ?,
+          status = ?,
+          updated_at = ?
+         WHERE id = ?`
+      ).run(
+        payload.rsvpStatus,
+        nextPartySize,
+        isDeclined ? '' : payload.eta || '',
+        JSON.stringify(validActIds),
+        JSON.stringify(activityTitles),
+        isDeclined ? '' : payload.customActivity || '',
+        JSON.stringify(payload.dietaryTags || []),
+        payload.dietaryNote || '',
+        payload.remark || '',
+        nextStatus,
+        now,
+        orderId
+      );
+      db.prepare('DELETE FROM order_items WHERE order_id = ?').run(orderId);
+    } else {
+      const info = db
+        .prepare(
+          `INSERT INTO orders (
+            gathering_id, user_id, rsvp_status, party_size, eta,
+            activity_ids, activity_titles_snapshot, custom_activity,
+            dietary_tags_snapshot, dietary_note_snapshot, remark, status,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          gathering.id,
+          user.id,
+          payload.rsvpStatus,
+          nextPartySize,
+          isDeclined ? '' : payload.eta || '',
+          JSON.stringify(validActIds),
+          JSON.stringify(activityTitles),
+          isDeclined ? '' : payload.customActivity || '',
+          JSON.stringify(payload.dietaryTags || []),
+          payload.dietaryNote || '',
+          payload.remark || '',
+          nextStatus,
+          now,
+          now
+        );
+      orderId = info.lastInsertRowid;
+    }
+
+    const insertItem = db.prepare(
+      `INSERT INTO order_items (order_id, dish_id, dish_name_snapshot, count_mode_snapshot, quantity)
+       VALUES (?, ?, ?, ?, ?)`
+    );
+    for (const item of resolvedItems) {
+      insertItem.run(orderId, item.dishId, item.dishName, item.countMode, item.quantity);
+    }
+
+    const savedRow = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+    return {
+      order: getOrderWithItems(db, savedRow),
+      isCreate,
+    };
+  });
+
+  return tx();
+}
+
+/** 组装「今晚的餐桌」全员汇总、菜品热度细横条与嘉宾心愿卡片流 */
+export function buildWallData(db, gatheringId, currentUserId = null) {
+  const orderRows = db
+    .prepare(
+      `SELECT o.*, u.openid AS user_openid, u.real_name AS user_real_name, u.is_host AS user_is_host
+       FROM orders o
+       INNER JOIN users u ON u.id = o.user_id
+       WHERE o.gathering_id = ? AND o.status = 'active'
+       ORDER BY o.updated_at DESC, o.id DESC`
+    )
+    .all(gatheringId);
+
+  const resolveDisplayName = buildDisplayNameResolver(orderRows, {
+    nameKey: 'user_real_name',
+    openidKey: 'user_openid',
+    userIdKey: 'user_id',
+  });
+
+  const goingOrders = [];
+  const maybeOrders = [];
+  const declinedOrders = [];
+  const dishStatsMap = new Map();
+
+  let goingPeopleTotal = 0;
+
+  for (const row of orderRows) {
+    const detailed = getOrderWithItems(db, row);
+    const card = {
+      ...detailed,
+      userName: resolveDisplayName(row),
+      wxTag: computeWxTag(row.user_openid),
+      isHost: row.user_is_host === 1,
+      isMe: currentUserId != null && row.user_id === currentUserId,
+    };
+
+    if (row.rsvp_status === 'going') {
+      goingPeopleTotal += card.partySize;
+      goingOrders.push(card);
+
+      for (const item of card.items) {
+        const key = item.dishId ? `d_${item.dishId}` : `n_${item.dishName}`;
+        if (!dishStatsMap.has(key)) {
+          dishStatsMap.set(key, {
+            dishId: item.dishId,
+            dishName: item.dishName,
+            countMode: item.countMode,
+            peopleCount: 0,
+            totalQuantity: 0,
+            guests: [],
+          });
+        }
+        const stat = dishStatsMap.get(key);
+        stat.peopleCount += 1;
+        stat.totalQuantity += item.quantity;
+        stat.guests.push({
+          userId: card.userId,
+          userName: card.userName,
+          quantity: item.quantity,
+        });
+      }
+    } else if (row.rsvp_status === 'maybe') {
+      maybeOrders.push(card);
+    } else {
+      declinedOrders.push(card);
+    }
+  }
+
+  // 本人卡片置顶
+  goingOrders.sort((a, b) => Number(b.isMe) - Number(a.isMe));
+  maybeOrders.sort((a, b) => Number(b.isMe) - Number(a.isMe));
+
+  const dishBars = Array.from(dishStatsMap.values())
+    .map((d) => ({
+      ...d,
+      score: d.countMode === 'portion' ? d.totalQuantity : d.peopleCount,
+    }))
+    .sort((a, b) => b.score - a.score || a.dishName.localeCompare(b.dishName, 'zh-CN'));
+
+  const maxScore = dishBars.length > 0 ? dishBars[0].score : 1;
+  const normalizedBars = dishBars.map((d) => ({
+    ...d,
+    percent: Math.max(12, Math.round((d.score / maxScore) * 100)),
+  }));
+
+  return {
+    summary: {
+      goingPeopleTotal,
+      goingOrderCount: goingOrders.length,
+      maybeCount: maybeOrders.length,
+      declinedCount: declinedOrders.length,
+      dishCount: normalizedBars.length,
+      syncedAt: nowIso(),
+    },
+    dishBars: normalizedBars,
+    goingCards: goingOrders,
+    maybeCards: maybeOrders,
+    declinedCards: declinedOrders,
+  };
+}
+
+/** 组装管理后台工作台数据：指标卡、带忌口碰撞高亮的买菜划勾表、忌口总表与纯文本清单 */
+export function buildDashboardData(db, gathering, jwtSecret) {
+  const dictionaries = getSetting(db, 'dictionaries');
+  const orderRows = db
+    .prepare(
+      `SELECT o.*, u.openid AS user_openid, u.real_name AS user_real_name, u.is_host AS user_is_host
+       FROM orders o
+       INNER JOIN users u ON u.id = o.user_id
+       WHERE o.gathering_id = ?
+       ORDER BY o.status ASC, o.updated_at DESC`
+    )
+    .all(gathering.id);
+
+  const resolveDisplayName = buildDisplayNameResolver(orderRows, {
+    nameKey: 'user_real_name',
+    openidKey: 'user_openid',
+    userIdKey: 'user_id',
+  });
+
+  const dishInfoRows = db.prepare('SELECT id, ingredients_hint, category_id, count_mode FROM dishes').all();
+  const catRows = db.prepare('SELECT id, name, sort_order FROM categories').all();
+  const catMap = new Map(catRows.map((c) => [c.id, c]));
+  const dishInfoMap = new Map(dishInfoRows.map((d) => [d.id, d]));
+
+  const checkedState = parseJsonSafe(gathering.checked_state, {});
+  const dishSummaryMap = new Map();
+  const dietaryOverview = [];
+  const activityCountMap = new Map();
+  const customWishes = [];
+
+  let goingPeopleTotal = 0;
+  let goingGroupCount = 0;
+  let maybeGroupCount = 0;
+  let declinedGroupCount = 0;
+
+  const orders = orderRows.map((row) => {
+    const detailed = getOrderWithItems(db, row);
+    const full = {
+      ...detailed,
+      userName: resolveDisplayName(row),
+      wxTag: computeWxTag(row.user_openid),
+      isHost: row.user_is_host === 1,
+    };
+
+    if (row.status === 'active') {
+      if (row.rsvp_status === 'going') {
+        goingGroupCount += 1;
+        goingPeopleTotal += full.partySize;
+
+        if (full.dietaryTags.length > 0 || full.dietaryNote) {
+          dietaryOverview.push({
+            userId: full.userId,
+            userName: full.userName,
+            dietaryTags: full.dietaryTags,
+            dietaryNote: full.dietaryNote,
+          });
+        }
+
+        for (const title of full.activityTitles) {
+          activityCountMap.set(title, (activityCountMap.get(title) || 0) + 1);
+        }
+
+        if (full.customActivity) {
+          customWishes.push({
+            userId: full.userId,
+            userName: full.userName,
+            text: full.customActivity,
+          });
+        }
+
+        for (const item of full.items) {
+          const checkKey = item.dishId ? `dish_${item.dishId}` : `name_${item.dishName}`;
+          if (!dishSummaryMap.has(checkKey)) {
+            const dInfo = item.dishId ? dishInfoMap.get(item.dishId) : null;
+            const cat = dInfo ? catMap.get(dInfo.category_id) : null;
+            dishSummaryMap.set(checkKey, {
+              checkKey,
+              dishId: item.dishId,
+              dishName: item.dishName,
+              categoryName: cat ? cat.name : '其他',
+              categorySort: cat ? cat.sort_order : 9999,
+              countMode: item.countMode,
+              ingredientsHint: dInfo ? dInfo.ingredients_hint || '' : '',
+              peopleCount: 0,
+              totalQuantity: 0,
+              checked: Boolean(checkedState[checkKey]),
+              guests: [],
+            });
+          }
+          const entry = dishSummaryMap.get(checkKey);
+          entry.peopleCount += 1;
+          entry.totalQuantity += item.quantity;
+          entry.guests.push({
+            userId: full.userId,
+            userName: full.userName,
+            quantity: item.quantity,
+            dietaryTags: full.dietaryTags,
+            dietaryNote: full.dietaryNote,
+          });
+        }
+      } else if (row.rsvp_status === 'maybe') {
+        maybeGroupCount += 1;
+      } else if (row.rsvp_status === 'declined') {
+        declinedGroupCount += 1;
+      }
+    }
+
+    return full;
+  });
+
+  const dishSummary = Array.from(dishSummaryMap.values()).sort(
+    (a, b) => a.categorySort - b.categorySort || b.peopleCount - a.peopleCount
+  );
+
+  const checkedCount = dishSummary.filter((d) => d.checked).length;
+
+  const activitySummary = Array.from(activityCountMap.entries())
+    .map(([title, count]) => ({ title, count }))
+    .sort((a, b) => b.count - a.count);
+
+  // 生成纯文本结构化买菜清单
+  const gInfo = formatGathering(gathering, {
+    includeInviteCode: true,
+    includeCheckedState: true,
+    includeInviteToken: true,
+    jwtSecret,
+  });
+  const lines = [
+    `【Mi Casa 备菜清单】${gInfo.issueNo} ${gInfo.title}`,
+    `时间：${gInfo.eventDate || '待定'} ${gInfo.eventTime || ''} | 赴约：${goingPeopleTotal} 人（${goingGroupCount} 组）`,
+    '',
+    '一、待准备菜品',
+  ];
+
+  if (dishSummary.length === 0) {
+    lines.push('暂无点单菜品');
+  } else {
+    for (const d of dishSummary) {
+      const mark = d.checked ? '[已购]' : '[待购]';
+      const qtyLabel = d.countMode === 'portion' ? `共 ${d.totalQuantity} 份` : `${d.peopleCount} 人想吃`;
+      const hint = d.ingredientsHint ? ` | 备料：${d.ingredientsHint}` : '';
+      const dietaryAlerts = d.guests
+        .filter((g) => g.dietaryTags.length > 0 || g.dietaryNote)
+        .map((g) => `${g.userName}(${[...g.dietaryTags, g.dietaryNote].filter(Boolean).join('/')})`);
+      const alertStr = dietaryAlerts.length > 0 ? ` | 忌口注意：${dietaryAlerts.join('、')}` : '';
+      lines.push(`${mark} ${d.dishName}（${qtyLabel}）${hint}${alertStr}`);
+    }
+  }
+
+  if (dietaryOverview.length > 0) {
+    lines.push('', '二、全员忌口避雷');
+    for (const d of dietaryOverview) {
+      const detail = [...d.dietaryTags, d.dietaryNote].filter(Boolean).join('、');
+      lines.push(`- ${d.userName}：${detail}`);
+    }
+  }
+
+  return {
+    gathering: gInfo,
+    kitchenStages: dictionaries.kitchenStages,
+    metrics: {
+      goingPeopleTotal,
+      goingGroupCount,
+      maybeGroupCount,
+      declinedGroupCount,
+      dishTotalCount: dishSummary.length,
+      dishCheckedCount: checkedCount,
+    },
+    dishSummary,
+    dietaryOverview,
+    activitySummary,
+    customWishes,
+    shoppingListText: lines.join('\n'),
+    orders,
+  };
+}

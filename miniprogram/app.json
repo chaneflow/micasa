@@ -1,0 +1,42 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/wall/wall",
+    "pages/profile/profile",
+    "pages/login/login",
+    "pages/register/register",
+    "pages/menu/menu",
+    "pages/activity/activity"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#F5F0E8",
+    "backgroundTextStyle": "dark",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#B8AEA5",
+    "selectedColor": "#3B3431",
+    "backgroundColor": "#FDFBF7",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/wall/wall",
+        "text": "今晚的餐桌"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "__usePrivacyCheck__": true,
+  "darkmode": true,
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,43 @@
+<page-meta
+  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-text-style="{{isNight ? 'light' : 'dark'}}"
+/>
+<view class="page-root {{isNight ? 'theme-night' : ''}}">
+  <nav-bar overline="WELCOME" />
+  <privacy-popup />
+
+  <view class="container login-wrap">
+    <view class="login-hero">
+      <view class="overline">{{uiCopy.brandSubtitle || 'Mi Casa'}}</view>
+      <view class="brand-title-cn is-serif-brand">{{uiCopy.brandTitle || '欢迎来到我家'}}</view>
+      <view class="t-caption login-lead">每次到家做客，都从这里开始</view>
+    </view>
+
+    <view class="card login-card">
+      <view class="overline">WECHAT ACCOUNT BINDING</view>
+      <view class="t-h2" style="margin-top: 10rpx;">先用微信快速登录</view>
+      <view class="login-points">
+        <view class="login-point-item">
+          <view class="point-index">01</view>
+          <view class="t-caption point-text">账号与当前微信唯一绑定，即使重名也互不串号</view>
+        </view>
+        <view class="login-point-item">
+          <view class="point-index">02</view>
+          <view class="t-caption point-text">首次登录将引导填写常用称呼，老朋友登录即刻直达</view>
+        </view>
+      </view>
+
+      <view wx:if="{{hasPendingInvite}}" class="invite-hint-bar">
+        <view class="tag tag-malt">已识别聚会邀请</view>
+        <view class="t-caption" style="margin-left: 12rpx;">登录完成后将自动前往目标场次</view>
+      </view>
+
+      <button
+        class="btn-primary login-submit-btn"
+        hover-class="btn-primary-hover"
+        loading="{{loggingIn}}"
+        bindtap="onWxLogin"
+      >微信一键快速登录</button>
+    </view>
+  </view>
+</view>

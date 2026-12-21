@@ -1,0 +1,241 @@
+<page-meta
+  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-text-style="{{isNight ? 'light' : 'dark'}}"
+/>
+<view class="page-root menu-page {{isNight ? 'theme-night' : ''}}">
+  <nav-bar
+    showBack="{{true}}"
+    overline="{{uiCopy.menuOverline || 'MENU'}}"
+    title="{{uiCopy.menuTitle || '挑几道想吃的'}}"
+    scrolled="{{true}}"
+  />
+  <privacy-popup />
+
+  <!-- 锁单提示横幅 -->
+  <view wx:if="{{isLocked}}" class="locked-banner">{{uiCopy.menuLockedBanner}}</view>
+
+  <!-- 顶部本地轻量搜索条 -->
+  <view wx:if="{{!loading && tabs.length > 0}}" class="menu-search-bar">
+    <view class="menu-search-box">
+      <input
+        class="menu-search-input"
+        placeholder="搜菜名、口味或标签"
+        placeholder-class="menu-search-ph"
+        value="{{searchKeyword}}"
+        confirm-type="search"
+        bindinput="onSearchInput"
+      />
+      <view wx:if="{{searchKeyword}}" class="menu-search-clear" bindtap="clearSearch">清除</view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="container" style="padding-top: 32rpx;">
+    <view class="skeleton-block" style="height: 180rpx; margin-bottom: 24rpx;"></view>
+    <view class="skeleton-block" style="height: 180rpx; margin-bottom: 24rpx;"></view>
+  </view>
+
+  <view wx:elif="{{tabs.length === 0}}" class="container" style="padding-top: 120rpx; text-align: center;">
+    <view class="t-caption">{{uiCopy.menuEmptyTip || '主人还在整理这份菜单'}}</view>
+  </view>
+
+  <!-- 双栏选菜主区 -->
+  <view wx:else class="menu-split">
+    <!-- 左侧 168rpx 分类栏 -->
+    <scroll-view scroll-y class="cat-sidebar">
+      <view
+        wx:for="{{tabs}}"
+        wx:key="id"
+        class="cat-tab {{activeTabId === item.id ? 'is-active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="selectTab"
+      >
+        <view wx:if="{{activeTabId === item.id}}" class="cat-indicator"></view>
+        <view class="cat-name">{{item.name}}</view>
+        <view wx:if="{{item.selectedCount > 0}}" class="cat-badge">{{item.selectedCount}}</view>
+      </view>
+      <view style="height: 200rpx;"></view>
+    </scroll-view>
+
+    <!-- 右侧自适应菜品列表 -->
+    <scroll-view scroll-y class="dish-pane">
+      <view wx:if="{{searchKeyword && currentDishes.length === 0}}" class="search-empty">
+        <view class="t-caption">没有找到与「{{searchKeyword}}」相关的菜品</view>
+        <view class="search-empty-reset" bindtap="clearSearch">清空搜索查看全部</view>
+      </view>
+      <view wx:else class="dish-list-inner">
+        <view
+          wx:for="{{currentDishes}}"
+          wx:key="id"
+          class="dish-card {{!item.isAvailable ? 'is-unavailable' : ''}}"
+        >
+          <view class="dish-thumb-wrap" data-dish="{{item}}" bindtap="openDetail">
+            <image
+              wx:if="{{item.thumbFullUrl}}"
+              class="dish-thumb"
+              src="{{item.thumbFullUrl}}"
+              mode="aspectFill"
+            />
+            <view wx:else class="dish-thumb dish-thumb-fallback">
+              <view class="utensil-mark">
+                <view class="utensil-plate"></view>
+                <view class="utensil-chopstick"></view>
+              </view>
+              <view class="dish-thumb-char">{{item.firstChar}}</view>
+            </view>
+            <view wx:if="{{!item.isAvailable}}" class="unavailable-badge">{{uiCopy.menuUnavailableLabel || '今天不供应'}}</view>
+          </view>
+
+          <view class="dish-info">
+            <view class="t-h3 dish-name" data-dish="{{item}}" bindtap="openDetail">{{item.name}}</view>
+            <view wx:if="{{item.description}}" class="dish-desc" data-dish="{{item}}" bindtap="openDetail">{{item.description}}</view>
+
+            <!-- 口碑与热度元信息行 -->
+            <view class="dish-meta-row" wx:if="{{controls.dishShowTotalCount || (controls.dishShowCurrentCount && item.currentCount > 0)}}">
+              <view wx:if="{{controls.dishShowTotalCount}}" class="meta-pill meta-malt">累计 {{item.totalGatheringCount}} 场</view>
+              <view wx:if="{{controls.dishShowCurrentCount && item.currentCount > 0}}" class="meta-pill {{item.countMode === 'portion' ? 'meta-mist' : 'meta-primary'}}">{{item.countMode === 'portion' ? ('共 ' + item.currentCount + ' 份') : ('本场 ' + item.currentCount + ' 人想吃')}}</view>
+            </view>
+
+            <view wx:if="{{controls.dishShowTags && (item.spicyLevel || item.tags.length > 0)}}" class="dish-tags-row">
+              <view wx:if="{{item.spicyLevel && item.spicyLevel !== '不辣'}}" class="mini-tag">{{item.spicyLevel}}</view>
+              <view wx:for="{{item.tags}}" wx:for-item="tg" wx:key="*this" class="mini-tag">{{tg}}</view>
+            </view>
+
+            <!-- 底部操作控件 -->
+            <view class="dish-action-row">
+              <view class="mode-hint">{{item.countMode === 'portion' ? '按位计份' : '合餐大菜'}}</view>
+
+              <view wx:if="{{isLocked}}" class="locked-tip">{{uiCopy.menuLockedItemTip || '已开始备菜'}}{{item.selectedQty > 0 ? (' · 已选' + (item.countMode === 'portion' ? item.selectedQty + '份' : '')) : ''}}</view>
+
+              <!-- vote 模式 64rpx 圆钮 -->
+              <view
+                wx:elif="{{item.countMode === 'vote'}}"
+                class="vote-btn {{item.selectedQty > 0 ? 'is-selected' : ''}}"
+                data-dish="{{item}}"
+                bindtap="toggleVote"
+              >{{item.selectedQty > 0 ? '✓' : '+'}}</view>
+
+              <!-- portion 模式步进器 -->
+              <view wx:else class="stepper">
+                <view
+                  wx:if="{{item.selectedQty > 0}}"
+                  class="step-btn"
+                  data-dish="{{item}}"
+                  data-delta="-1"
+                  bindtap="changePortion"
+                >−</view>
+                <view wx:if="{{item.selectedQty > 0}}" class="step-num">{{item.selectedQty}}</view>
+                <view
+                  class="step-btn is-plus"
+                  data-dish="{{item}}"
+                  data-delta="1"
+                  bindtap="changePortion"
+                >+</view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view style="height: 220rpx;"></view>
+    </scroll-view>
+  </view>
+
+  <!-- 底部悬浮条：未选菜采用柔和奶白引导态，有选菜切换暖炭灰主态 -->
+  <view class="floating-bar {{selectedTotalCount === 0 ? 'is-empty' : ''}}">
+    <view class="floating-left" bindtap="toggleCartSheet">
+      <block wx:if="{{selectedTotalCount === 0}}">
+        <view class="empty-bar-title">还没选菜</view>
+        <view class="empty-bar-sub">点右侧 + 挑几道，也可直接去选活动</view>
+      </block>
+      <block wx:else>
+        <view class="floating-count">{{uiCopy.menuSelectedPrefix || '已选'}} {{selectedTotalCount}} 道</view>
+        <view class="floating-thumbs">
+          <block wx:for="{{selectedList}}" wx:key="dishId">
+            <image
+              wx:if="{{index < 3 && item.thumbFullUrl}}"
+              class="mini-thumb"
+              src="{{item.thumbFullUrl}}"
+              mode="aspectFill"
+            />
+            <view wx:elif="{{index < 3}}" class="mini-thumb mini-thumb-char">{{item.firstChar}}</view>
+          </block>
+        </view>
+        <view class="floating-expand-hint">明细 ›</view>
+      </block>
+    </view>
+    <view class="floating-next-btn {{selectedTotalCount === 0 ? 'is-subtle' : ''}}" bindtap="goNext">{{selectedTotalCount === 0 ? '去选活动' : (uiCopy.menuNextBtn || '下一步')}}</view>
+  </view>
+
+  <!-- 已选清单抽屉 -->
+  <view wx:if="{{showCartSheet}}" class="sheet-mask" bindtap="closeCartSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="cart-head">
+        <view class="t-h2">已选菜品（{{selectedTotalCount}}）</view>
+        <view wx:if="{{!isLocked}}" class="cart-clear" bindtap="clearCart">清空</view>
+      </view>
+      <view wx:for="{{selectedList}}" wx:key="dishId" class="cart-row">
+        <view class="cart-row-left">
+          <view class="t-h3">{{item.name}}</view>
+          <view class="t-caption" style="margin-left: 12rpx;">{{item.countMode === 'portion' ? ('x ' + item.quantity + ' 份') : '想吃'}}</view>
+        </view>
+        <view
+          wx:if="{{!isLocked}}"
+          class="cart-remove"
+          data-id="{{item.dishId}}"
+          bindtap="removeFromCart"
+        >移除</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 菜品详情抽屉 -->
+  <view wx:if="{{detailDish}}" class="sheet-mask" bindtap="closeDetail">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <image
+        wx:if="{{detailDish.imageFullUrl || detailDish.thumbFullUrl}}"
+        class="detail-cover"
+        src="{{detailDish.imageFullUrl || detailDish.thumbFullUrl}}"
+        mode="aspectFill"
+        bindtap="previewLargeImage"
+      />
+      <view class="t-h1" style="margin-top: 24rpx;">{{detailDish.name}}</view>
+      <view class="dish-meta-row" style="margin-top: 12rpx;">
+        <view class="meta-pill meta-malt">累计登场 {{detailDish.totalGatheringCount}} 场</view>
+        <view class="meta-pill meta-mist">{{detailDish.spicyLevel}}</view>
+      </view>
+      <view wx:if="{{detailDish.description}}" class="t-body" style="margin-top: 20rpx; color: var(--c-ink-2);">{{detailDish.description}}</view>
+
+      <!-- 详情抽屉内直选控件 -->
+      <view class="detail-action-bar">
+        <view wx:if="{{isLocked}}" class="t-caption">{{uiCopy.menuLockedItemTip || '已开始备菜'}}{{detailDish.selectedQty > 0 ? ' · 已在你的菜单中' : ''}}</view>
+        <button
+          wx:elif="{{detailDish.countMode === 'vote'}}"
+          class="{{detailDish.selectedQty > 0 ? 'btn-secondary' : 'btn-primary'}}"
+          style="width: 100%;"
+          data-dish="{{detailDish}}"
+          bindtap="toggleVote"
+        >{{detailDish.selectedQty > 0 ? '已选这道菜（点此取消）' : '想吃这道菜'}}</button>
+        <view wx:else class="detail-portion-row">
+          <view class="t-h3">选择份数</view>
+          <view class="stepper">
+            <view
+              wx:if="{{detailDish.selectedQty > 0}}"
+              class="step-btn"
+              data-dish="{{detailDish}}"
+              data-delta="-1"
+              bindtap="changePortion"
+            >−</view>
+            <view class="step-num">{{detailDish.selectedQty || 0}}</view>
+            <view
+              class="step-btn is-plus"
+              data-dish="{{detailDish}}"
+              data-delta="1"
+              bindtap="changePortion"
+            >+</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

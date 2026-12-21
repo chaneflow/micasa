@@ -1,0 +1,23 @@
+<view wx:if="{{show}}" class="sheet-mask">
+  <view class="sheet-panel">
+    <view class="sheet-handle"></view>
+    <view class="t-h2">隐私保护提示</view>
+    <view class="privacy-text t-body">
+      为向你提供昵称快捷填入、指引一键复制等功能，我们需要在你同意
+      <text class="privacy-link" bindtap="openContract">{{privacyContractName}}</text>
+      后使用相关能力。你的信息仅用于亲友聚会接待，绝不对外公开。
+    </view>
+    <view class="privacy-actions">
+      <button class="btn-secondary" style="flex: 1" bindtap="onDecline">暂不同意</button>
+      <button
+        id="agree-privacy-btn"
+        class="btn-primary"
+        style="flex: 1"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onAgree"
+      >
+        同意并继续
+      </button>
+    </view>
+  </view>
+</view>

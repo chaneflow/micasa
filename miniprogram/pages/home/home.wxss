@@ -1,0 +1,626 @@
+.home-body {
+  padding-top: 16rpx;
+}
+
+.skeleton-wrap {
+  padding-top: 24rpx;
+}
+
+.empty-card {
+  margin-top: 48rpx;
+  text-align: center;
+  padding: 64rpx 40rpx;
+}
+
+.host-bar {
+  background-color: var(--c-card);
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--radius-md);
+  padding: 20rpx 24rpx;
+  margin-bottom: 32rpx;
+}
+
+.host-bar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+  gap: 12rpx;
+}
+
+.host-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.host-dropin-pill {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: var(--radius-pill);
+  background-color: var(--c-bg);
+  color: var(--c-ink-2);
+}
+
+.host-dropin-pill.has-pending {
+  background-color: var(--c-primary-tint);
+  color: var(--c-primary-text);
+  font-weight: 600;
+}
+
+.host-bar-actions {
+  display: flex;
+  gap: 12rpx;
+}
+
+.host-action-btn {
+  flex: 1;
+  height: 64rpx;
+  line-height: 64rpx;
+  text-align: center;
+  border-radius: var(--radius-tag);
+  background-color: var(--c-bg);
+  color: var(--c-ink);
+  font-size: 24rpx;
+  font-weight: 500;
+  padding: 0;
+  margin: 0;
+}
+
+.host-share-btn::after {
+  border: none;
+}
+
+.brand-header {
+  margin-bottom: 36rpx;
+}
+
+.brand-title-cn {
+  font-size: 56rpx;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--c-ink);
+  letter-spacing: 0.04em;
+}
+
+.brand-title-cn.is-serif-brand {
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-weight: 600;
+}
+
+.announcement {
+  margin-top: 16rpx;
+}
+
+.guest-switch-link {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: var(--c-primary-text);
+}
+
+.main-card {
+  padding: 0;
+  overflow: hidden;
+  margin-bottom: 32rpx;
+}
+
+.cover-box {
+  width: 100%;
+  height: 460rpx;
+  background-color: var(--c-primary-tint);
+  overflow: hidden;
+}
+
+.cover-img {
+  width: 100%;
+  height: 100%;
+}
+
+.cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--c-primary-tint);
+}
+
+.cover-fallback-issue {
+  font-family: var(--font-serif);
+  font-size: 64rpx;
+  letter-spacing: 0.14em;
+  color: var(--c-primary-text);
+}
+
+.main-card-body {
+  padding: 40rpx;
+}
+
+.date-row {
+  display: flex;
+  align-items: baseline;
+  gap: 24rpx;
+  margin-top: 20rpx;
+}
+
+.date-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.guest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 32rpx;
+  padding-top: 28rpx;
+  border-top: 1rpx solid var(--c-line);
+}
+
+.avatar-stack {
+  display: flex;
+  align-items: center;
+}
+
+.avatar-overflow {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  background-color: var(--c-bg);
+  border: 4rpx solid var(--c-card);
+  margin-left: -16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  color: var(--c-ink-2);
+}
+
+.kitchen-box {
+  margin-top: 32rpx;
+  padding-top: 28rpx;
+  border-top: 1rpx solid var(--c-line);
+}
+
+.kitchen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.kitchen-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.kitchen-time {
+  font-size: 24rpx;
+  color: var(--c-ink-2);
+}
+
+.kitchen-segments {
+  display: flex;
+  gap: 10rpx;
+}
+
+.kitchen-seg {
+  flex: 1;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background-color: var(--c-line);
+}
+
+.kitchen-seg.is-done {
+  background-color: var(--c-sage-fill);
+}
+
+.kitchen-seg.is-current {
+  background-color: var(--c-primary-fill);
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 32rpx;
+  border-radius: var(--radius-md);
+  margin-bottom: 36rpx;
+}
+
+.status-banner.is-going {
+  background-color: var(--c-sage-tint);
+  color: var(--c-sage-text);
+}
+
+.status-banner.is-maybe {
+  background-color: var(--c-malt-tint);
+  color: var(--c-malt-text);
+}
+
+.status-banner-text {
+  font-size: 26rpx;
+  font-weight: 500;
+}
+
+.status-banner-link {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.entry-list {
+  margin-bottom: 48rpx;
+}
+
+.entry-item {
+  display: flex;
+  align-items: center;
+  padding: 32rpx 8rpx;
+  border-bottom: 1rpx solid var(--c-line);
+  min-height: 88rpx;
+}
+
+.entry-item:first-child {
+  border-top: 1rpx solid var(--c-line);
+}
+
+.entry-index {
+  font-family: var(--font-serif);
+  font-size: 36rpx;
+  color: var(--c-ink-2);
+  width: 72rpx;
+  flex-shrink: 0;
+}
+
+.entry-info {
+  flex: 1;
+}
+
+.entry-arrow {
+  font-size: 36rpx;
+  color: var(--c-ink-3);
+  padding-left: 16rpx;
+}
+
+.guide-card {
+  margin-bottom: 48rpx;
+}
+
+.guide-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.guide-nav-btn {
+  padding: 12rpx 24rpx;
+  border-radius: var(--radius-pill);
+  background-color: var(--c-bg);
+  border: 1rpx solid var(--c-line);
+  font-size: 24rpx;
+  color: var(--c-ink);
+}
+
+.guide-row {
+  padding: 20rpx 0;
+  border-top: 1rpx solid var(--c-line);
+}
+
+.guide-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+
+.guide-copy-btn {
+  font-size: 24rpx;
+  color: var(--c-primary-text);
+  padding: 8rpx 16rpx;
+}
+
+.guide-content {
+  white-space: pre-wrap;
+}
+
+.home-cta-area {
+  margin-top: 16rpx;
+  margin-bottom: 32rpx;
+}
+
+.decline-link {
+  text-align: center;
+  margin-top: 24rpx;
+  padding: 16rpx;
+  font-size: 26rpx;
+  color: var(--c-ink-2);
+}
+
+.sheet-option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 16rpx;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+.sheet-option-row.is-selected {
+  color: var(--c-primary-text);
+  font-weight: 600;
+}
+
+.form-item {
+  margin-bottom: 20rpx;
+}
+
+.form-row-2 {
+  display: flex;
+  gap: 16rpx;
+}
+
+.form-label {
+  margin-bottom: 8rpx;
+}
+
+.sheet-input {
+  height: 84rpx;
+  background-color: var(--c-bg);
+  border-radius: var(--radius-input);
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: var(--c-ink);
+  box-sizing: border-box;
+}
+
+.sheet-picker {
+  height: 84rpx;
+  line-height: 84rpx;
+  background-color: var(--c-bg);
+  border-radius: var(--radius-input);
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: var(--c-ink);
+  box-sizing: border-box;
+}
+
+.lock-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 20rpx 0 8rpx;
+}
+
+/* 近期聚会排期横向卡片条 */
+.schedule-section {
+  margin-bottom: 32rpx;
+}
+
+.schedule-head {
+  margin-bottom: 16rpx;
+}
+
+.schedule-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.schedule-track {
+  display: inline-flex;
+  gap: 16rpx;
+  padding: 4rpx 2rpx 8rpx;
+}
+
+.schedule-card {
+  width: 268rpx;
+  background-color: var(--c-card);
+  border: 2rpx solid var(--c-line);
+  border-radius: var(--radius-md);
+  padding: 22rpx 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.schedule-card.is-active {
+  border-color: var(--c-primary-fill);
+  background-color: var(--c-primary-tint);
+}
+
+.schedule-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10rpx;
+}
+
+.schedule-md {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+  font-family: var(--font-serif);
+}
+
+.schedule-time {
+  font-size: 22rpx;
+  color: var(--c-ink-2);
+}
+
+.schedule-title {
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--c-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.schedule-foot {
+  margin-top: 14rpx;
+  display: flex;
+  align-items: center;
+}
+
+/* 私密场次脱敏占位卡 */
+.private-card {
+  padding: 44rpx 40rpx;
+  margin-bottom: 32rpx;
+}
+
+/* 临时起意做客区块 */
+.dropin-section {
+  margin-top: 12rpx;
+  margin-bottom: 24rpx;
+}
+
+.dropin-status-card {
+  padding: 28rpx 32rpx;
+  margin-bottom: 20rpx;
+}
+
+.dropin-status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dropin-action-link {
+  font-size: 26rpx;
+  color: var(--c-primary-text);
+  font-weight: 500;
+  padding: 6rpx 8rpx;
+}
+
+.dropin-trigger-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  background-color: var(--c-card);
+  border: 1rpx dashed var(--c-line);
+  border-radius: var(--radius-md);
+  padding: 28rpx 32rpx;
+  min-height: 88rpx;
+}
+
+.dropin-trigger-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.dropin-trigger-arrow {
+  font-size: 40rpx;
+  color: var(--c-ink-3);
+  flex-shrink: 0;
+}
+
+/* 临时起意表单辅助样式 */
+.quick-date-row {
+  display: flex;
+  gap: 14rpx;
+  margin-bottom: 24rpx;
+}
+
+.quick-date-chip {
+  padding: 12rpx 26rpx;
+  border-radius: var(--radius-pill);
+  background-color: var(--c-bg);
+  color: var(--c-ink-2);
+  font-size: 26rpx;
+  border: 2rpx solid transparent;
+}
+
+.quick-date-chip.is-active {
+  background-color: var(--c-primary-tint);
+  color: var(--c-primary-text);
+  border-color: var(--c-primary-fill);
+  font-weight: 600;
+}
+
+.stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.stepper-btn {
+  width: 72rpx;
+  height: 72rpx;
+  line-height: 68rpx;
+  text-align: center;
+  border-radius: 50%;
+  background-color: var(--c-bg);
+  border: 1rpx solid var(--c-line);
+  font-size: 36rpx;
+  color: var(--c-ink);
+}
+
+.stepper-val {
+  min-width: 96rpx;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.sheet-textarea {
+  width: 100%;
+  height: 150rpx;
+  background-color: var(--c-bg);
+  border-radius: var(--radius-input);
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  color: var(--c-ink);
+  box-sizing: border-box;
+}
+
+/* 主人端来访审批抽屉 */
+.host-dropin-card {
+  padding: 24rpx 0;
+  border-top: 1rpx solid var(--c-line);
+}
+
+.host-dropin-card:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.host-dropin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.host-dropin-actions {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 20rpx;
+}
+
+.host-dropin-btn {
+  flex: 1;
+  height: 68rpx;
+  line-height: 68rpx;
+  text-align: center;
+  border-radius: var(--radius-tag);
+  background-color: var(--c-bg);
+  color: var(--c-ink);
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.host-dropin-btn.is-primary {
+  background-color: var(--c-primary-tint);
+  color: var(--c-primary-text);
+  font-weight: 600;
+}
+
+.host-dropin-btn.is-danger {
+  background-color: var(--c-rose-tint);
+  color: var(--c-rose-text);
+}

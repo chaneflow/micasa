@@ -1,0 +1,68 @@
+.login-wrap {
+  padding-top: 64rpx;
+  padding-bottom: 80rpx;
+}
+
+.login-hero {
+  margin-bottom: 56rpx;
+}
+
+.brand-title-cn {
+  margin-top: 12rpx;
+  font-size: 60rpx;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--c-ink);
+  letter-spacing: 0.04em;
+}
+
+.brand-title-cn.is-serif-brand {
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+}
+
+.login-lead {
+  margin-top: 16rpx;
+}
+
+.login-card {
+  padding: 44rpx 36rpx;
+}
+
+.login-points {
+  margin-top: 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.login-point-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+
+.point-index {
+  font-family: var(--font-serif);
+  font-size: 28rpx;
+  color: var(--c-primary-text);
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+
+.point-text {
+  flex: 1;
+  line-height: 1.6;
+}
+
+.invite-hint-bar {
+  margin-top: 32rpx;
+  padding: 18rpx 20rpx;
+  border-radius: var(--radius-md);
+  background-color: var(--c-malt-tint);
+  display: flex;
+  align-items: center;
+}
+
+.login-submit-btn {
+  margin-top: 44rpx;
+}

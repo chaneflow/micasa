@@ -1,0 +1,6 @@
+<view
+  class="avatar-circle {{colorClass}} {{stacked ? 'is-stacked' : ''}}"
+  style="width: {{size}}rpx; height: {{size}}rpx; font-size: {{fontSize}}rpx;"
+>
+  <text>{{char}}</text>
+</view>

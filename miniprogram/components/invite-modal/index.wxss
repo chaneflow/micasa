@@ -1,0 +1,55 @@
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(28, 25, 23, 0.52);
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+
+.modal-card {
+  width: 100%;
+  background-color: var(--c-card);
+  border-radius: var(--radius-lg);
+  padding: 44rpx 36rpx;
+  box-sizing: border-box;
+}
+
+.modal-title {
+  margin-top: 8rpx;
+}
+
+.modal-sub {
+  margin-top: 8rpx;
+  margin-bottom: 32rpx;
+}
+
+.modal-input {
+  height: 96rpx;
+  background-color: var(--c-bg);
+  border-radius: var(--radius-input);
+  padding: 0 28rpx;
+  font-size: 30rpx;
+  color: var(--c-ink);
+  border: 2rpx solid transparent;
+  margin-bottom: 32rpx;
+  box-sizing: border-box;
+}
+
+.modal-input.is-focused {
+  border-color: var(--c-primary-fill);
+}
+
+.input-ph {
+  color: var(--c-ink-3);
+}
+
+.modal-cancel-link {
+  text-align: center;
+  margin-top: 24rpx;
+  padding: 12rpx 0;
+  font-size: 26rpx;
+  color: var(--c-ink-2);
+}

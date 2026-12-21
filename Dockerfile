@@ -1,0 +1,31 @@
+# Stage 1: Build Vue 3 + Naive UI admin static assets
+FROM node:22-bookworm-slim AS admin-builder
+WORKDIR /build/admin
+COPY admin/package.json admin/package-lock.json* ./
+RUN npm ci
+COPY admin/ ./
+RUN npm run build
+
+# Stage 2: Runtime server (Debian slim for prebuilt better-sqlite3 & sharp)
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV DATA_DIR=/app/data
+ENV TRUST_PROXY=1
+
+COPY server/package.json server/package-lock.json* ./server/
+RUN cd server && npm ci --omit=dev
+
+COPY server/ ./server/
+COPY --from=admin-builder /build/admin/dist ./admin/dist
+
+RUN mkdir -p /app/data/uploads
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+CMD ["node", "server/src/index.js"]

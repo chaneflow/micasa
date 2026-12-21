@@ -1,0 +1,232 @@
+.act-body {
+  padding-top: 24rpx;
+  padding-bottom: calc(80rpx + env(safe-area-inset-bottom));
+}
+
+.section-block {
+  margin-bottom: 48rpx;
+}
+
+.section-title {
+  margin-bottom: 20rpx;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.time-pick-link {
+  font-size: 26rpx;
+  color: var(--c-primary-text);
+}
+
+.rsvp-grid {
+  display: flex;
+  gap: 16rpx;
+}
+
+.rsvp-btn {
+  flex: 1;
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  border-radius: var(--radius-md);
+  background-color: var(--c-card);
+  border: 2rpx solid var(--c-line);
+  color: var(--c-ink-2);
+  font-size: 26rpx;
+  font-weight: 500;
+}
+
+.rsvp-btn.is-going {
+  background-color: var(--c-sage-tint);
+  border-color: var(--c-sage-fill);
+  color: var(--c-sage-text);
+  font-weight: 600;
+}
+
+.rsvp-btn.is-maybe {
+  background-color: var(--c-malt-tint);
+  border-color: var(--c-malt-fill);
+  color: var(--c-malt-text);
+  font-weight: 600;
+}
+
+.rsvp-btn.is-declined {
+  background-color: var(--c-line);
+  border-color: var(--c-mute);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.dish-brief {
+  padding: 24rpx 28rpx;
+  margin-bottom: 40rpx;
+}
+
+.act-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+}
+
+.act-card {
+  width: calc(50% - 10rpx);
+  background-color: var(--c-card);
+  border: 2rpx solid var(--c-line);
+  border-radius: var(--radius-md);
+  padding: 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 176rpx;
+}
+
+.act-card.is-selected {
+  background-color: var(--c-mist-tint);
+  border-color: var(--c-mist-fill);
+}
+
+.act-card-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.act-card.is-selected .act-card-title {
+  color: var(--c-mist-text);
+}
+
+.act-card-desc {
+  font-size: 24rpx;
+  color: var(--c-ink-2);
+  margin-top: 8rpx;
+  line-height: 1.4;
+}
+
+.act-card-count {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+  margin-top: 16rpx;
+}
+
+.row-card {
+  background-color: var(--c-card);
+  border-radius: var(--radius-md);
+  padding: 28rpx 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.size-stepper {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.size-btn {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--c-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34rpx;
+}
+
+.size-val {
+  font-size: 32rpx;
+  font-weight: 600;
+  min-width: 72rpx;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.opt-chip {
+  height: 60rpx;
+  padding: 0 24rpx;
+  border-radius: var(--radius-tag);
+  background-color: var(--c-card);
+  border: 1rpx solid var(--c-line);
+  color: var(--c-ink-2);
+  font-size: 26rpx;
+  display: inline-flex;
+  align-items: center;
+}
+
+.opt-chip.is-primary {
+  background-color: var(--c-primary-tint);
+  border-color: var(--c-primary-fill);
+  color: var(--c-primary-text);
+  font-weight: 500;
+}
+
+.opt-chip.is-rose {
+  background-color: var(--c-rose-tint);
+  border-color: var(--c-rose-fill);
+  color: var(--c-rose-text);
+  font-weight: 500;
+}
+
+.field-input {
+  height: 88rpx;
+  background-color: var(--c-card);
+  border-radius: var(--radius-input);
+  padding: 0 28rpx;
+  font-size: 28rpx;
+  color: var(--c-ink);
+  box-sizing: border-box;
+}
+
+.field-textarea {
+  width: 100%;
+  min-height: 160rpx;
+  background-color: var(--c-card);
+  border-radius: var(--radius-input);
+  padding: 24rpx 28rpx;
+  font-size: 28rpx;
+  color: var(--c-ink);
+  box-sizing: border-box;
+}
+
+.ph-text {
+  color: var(--c-ink-3);
+}
+
+.submit-box {
+  margin-top: 32rpx;
+}
+
+.confirm-box {
+  background-color: var(--c-bg);
+  border-radius: var(--radius-md);
+  padding: 24rpx 28rpx;
+  margin: 32rpx 0 40rpx;
+}
+
+.confirm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12rpx 0;
+}
+
+.back-home-link {
+  text-align: center;
+  margin-top: 24rpx;
+  padding: 16rpx;
+  font-size: 26rpx;
+  color: var(--c-ink-2);
+}

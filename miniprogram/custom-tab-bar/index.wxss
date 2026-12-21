@@ -1,0 +1,101 @@
+.tabbar-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #FDFBF7;
+  border-top: 1rpx solid #E8E0D5;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 500;
+}
+
+.tabbar-wrap.theme-night {
+  background-color: #262220;
+  border-top-color: #3A3431;
+}
+
+.tab-item {
+  flex: 1;
+  min-height: 104rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  color: #B8AEA5;
+}
+
+.tabbar-wrap.theme-night .tab-item {
+  color: #6E645D;
+}
+
+.tab-item.is-active {
+  color: #3B3431;
+  font-weight: 600;
+}
+
+.tabbar-wrap.theme-night .tab-item.is-active {
+  color: #EDE6DC;
+}
+
+.tab-label {
+  font-size: 22rpx;
+  line-height: 1.2;
+}
+
+/* 1.5px 克制线性几何图标 */
+.tab-icon {
+  width: 34rpx;
+  height: 34rpx;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.icon-home {
+  border: 3rpx solid currentColor;
+  border-radius: 6rpx 6rpx 4rpx 4rpx;
+}
+
+.icon-home::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4rpx;
+  transform: translateX(-50%);
+  width: 10rpx;
+  height: 12rpx;
+  border-top: 3rpx solid currentColor;
+  border-left: 3rpx solid currentColor;
+  border-right: 3rpx solid currentColor;
+}
+
+.icon-wall {
+  border: 3rpx solid currentColor;
+  border-radius: 50%;
+}
+
+.icon-wall::after {
+  content: '';
+  position: absolute;
+  inset: 7rpx;
+  border: 3rpx solid currentColor;
+  border-radius: 50%;
+}
+
+.icon-profile {
+  border-radius: 50%;
+  border: 3rpx solid currentColor;
+}
+
+.icon-profile::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 7rpx;
+  transform: translateX(-50%);
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  border: 3rpx solid currentColor;
+}

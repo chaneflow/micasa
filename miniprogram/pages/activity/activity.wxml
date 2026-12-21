@@ -1,0 +1,201 @@
+<page-meta
+  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-text-style="{{isNight ? 'light' : 'dark'}}"
+/>
+<view class="page-root {{isNight ? 'theme-night' : ''}}">
+  <nav-bar
+    showBack="{{true}}"
+    overline="{{uiCopy.activityOverline || 'AFTER DINNER'}}"
+    title="{{uiCopy.activityTitle || '吃完玩点啥'}}"
+    scrolled="{{true}}"
+  />
+  <privacy-popup />
+
+  <view class="container act-body">
+    <!-- 1. 三态赴约切换 -->
+    <view wx:if="{{controls.activityShowRsvpSwitch}}" class="section-block">
+      <view class="t-h3 section-title">本次赴约状态</view>
+      <view class="rsvp-grid">
+        <view
+          class="rsvp-btn {{rsvpStatus === 'going' ? 'is-going' : ''}}"
+          data-val="going"
+          bindtap="selectRsvp"
+        >
+          {{uiCopy.rsvpGoingLabel || '欣然赴约'}}
+        </view>
+        <view
+          class="rsvp-btn {{rsvpStatus === 'maybe' ? 'is-maybe' : ''}}"
+          data-val="maybe"
+          bindtap="selectRsvp"
+        >
+          {{uiCopy.rsvpMaybeLabel || '还在确认'}}
+        </view>
+        <view
+          class="rsvp-btn {{rsvpStatus === 'declined' ? 'is-declined' : ''}}"
+          data-val="declined"
+          bindtap="selectRsvp"
+        >
+          {{uiCopy.rsvpDeclinedLabel || '这次来不了'}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 赴约 / 待定展示完整区 -->
+    <block wx:if="{{rsvpStatus !== 'declined'}}">
+      <!-- 2. 已选菜品摘要 -->
+      <view class="card dish-brief" wx:if="{{items.length > 0}}">
+        <text class="overline">SELECTED DISHES</text>
+        <view class="t-caption" style="margin-top: 8rpx;">本场已挑 {{items.length}} 道菜：<text wx:for="{{items}}" wx:key="dishId">{{item.dishName}}{{item.countMode === 'portion' ? (' x' + item.quantity) : ''}}{{index < items.length - 1 ? '、' : ''}}</text></view>
+      </view>
+
+      <!-- 3. 预设活动双列网格 -->
+      <view wx:if="{{controls.activityShowPresets && activities.length > 0}}" class="section-block">
+        <view class="t-h3 section-title">{{uiCopy.activitySectionTitle || '饭后想一起做什么'}}</view>
+        <view class="act-grid">
+          <view
+            wx:for="{{activities}}"
+            wx:key="id"
+            class="act-card {{selectedActMap[item.id] ? 'is-selected' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="toggleActivity"
+          >
+            <view class="act-card-title">{{item.title}}</view>
+            <view wx:if="{{item.description}}" class="act-card-desc">{{item.description}}</view>
+            <view class="act-card-count">{{item.wantCount}} 人想玩</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 4. 同行人数 -->
+      <view wx:if="{{controls.activityShowPartySize}}" class="section-block row-card">
+        <view class="t-h3">{{uiCopy.partySizeLabel || '同行人数'}}</view>
+        <view class="size-stepper">
+          <view class="size-btn" data-delta="-1" bindtap="changePartySize">−</view>
+          <text class="size-val">{{partySize}} 人</text>
+          <view class="size-btn" data-delta="1" bindtap="changePartySize">+</view>
+        </view>
+      </view>
+
+      <!-- 5. 预计到达时间 -->
+      <view wx:if="{{controls.activityShowEta}}" class="section-block">
+        <view class="section-head">
+          <text class="t-h3">{{uiCopy.etaLabel || '预计什么时候到'}}</text>
+          <picker mode="time" value="{{customTime}}" bindchange="onTimeChange">
+            <text class="time-pick-link">选具体时间 ›</text>
+          </picker>
+        </view>
+        <view class="chip-wrap">
+          <view
+            wx:for="{{etaOptions}}"
+            wx:key="*this"
+            class="opt-chip {{eta === item ? 'is-primary' : ''}}"
+            data-val="{{item}}"
+            bindtap="pickEtaChip"
+          >
+            {{item}}
+          </view>
+        </view>
+        <view wx:if="{{eta}}" class="t-caption" style="margin-top: 12rpx;">当前选择：{{eta}}</view>
+      </view>
+
+      <!-- 6. 本场忌口确认 -->
+      <view wx:if="{{controls.activityShowDietary}}" class="section-block">
+        <view class="t-h3 section-title">{{uiCopy.dietarySectionTitle || '本场忌口确认'}}</view>
+        <view class="chip-wrap">
+          <view
+            wx:for="{{dietaryOptions}}"
+            wx:key="*this"
+            class="opt-chip {{selectedDietaryMap[item] ? 'is-rose' : ''}}"
+            data-tag="{{item}}"
+            bindtap="toggleDietary"
+          >
+            <text wx:if="{{selectedDietaryMap[item]}}">✓ </text>
+            <text>{{item}}</text>
+          </view>
+        </view>
+        <input
+          class="field-input"
+          style="margin-top: 20rpx;"
+          maxlength="120"
+          value="{{dietaryNote}}"
+          data-field="dietaryNote"
+          placeholder="本场补充忌口或过敏原说明（选填）"
+          placeholder-class="ph-text"
+          bindinput="onFieldInput"
+        />
+      </view>
+
+      <!-- 7. 自由定制愿望 -->
+      <view wx:if="{{controls.activityShowCustom}}" class="section-block">
+        <view class="t-h3 section-title">{{uiCopy.customActivityTitle || '还有什么特别想做的'}}</view>
+        <textarea
+          class="field-textarea"
+          maxlength="300"
+          value="{{customActivity}}"
+          data-field="customActivity"
+          placeholder="{{uiCopy.customActivityPlaceholder}}"
+          placeholder-class="ph-text"
+          bindinput="onFieldInput"
+        />
+      </view>
+    </block>
+
+    <!-- 8. 备注或祝福留言 -->
+    <view class="section-block">
+      <view class="t-h3 section-title">
+        {{rsvpStatus === 'declined' ? '给主人留句祝福' : (uiCopy.remarkTitle || '给主人留句话')}}
+      </view>
+      <textarea
+        class="field-textarea"
+        maxlength="300"
+        value="{{remark}}"
+        data-field="remark"
+        placeholder="{{rsvpStatus === 'declined' ? uiCopy.declinedRemarkPlaceholder : uiCopy.remarkPlaceholder}}"
+        placeholder-class="ph-text"
+        bindinput="onFieldInput"
+      />
+    </view>
+
+    <!-- 唯一陶土主按钮 -->
+    <view class="submit-box">
+      <button
+        class="btn-primary"
+        hover-class="btn-primary-hover"
+        loading="{{submitting}}"
+        bindtap="onSubmit"
+      >
+        {{isUpdate ? (uiCopy.submitUpdateBtn || '保存修改') : (uiCopy.submitCreateBtn || '就这些，帮我留座')}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 已为你留座 确认底部抽屉 -->
+  <view wx:if="{{showConfirmSheet}}" class="sheet-mask">
+    <view class="sheet-panel">
+      <view class="sheet-handle"></view>
+      <view class="overline">{{confirmSummary.issueNo}}</view>
+      <view class="t-h1" style="margin-top: 8rpx;">{{uiCopy.confirmSheetTitle || '已为你留座'}}</view>
+      <view class="t-caption" style="margin-top: 8rpx;">{{uiCopy.confirmSheetSubtitle}}</view>
+
+      <view class="confirm-box">
+        <view class="confirm-row">
+          <text class="t-caption">赴约状态</text>
+          <text class="t-h3">{{confirmSummary.rsvpText}}</text>
+        </view>
+        <view class="confirm-row" wx:if="{{confirmSummary.dateLabel}}">
+          <text class="t-caption">相聚时间</text>
+          <text class="t-body">{{confirmSummary.dateLabel}}</text>
+        </view>
+        <view class="confirm-row" wx:if="{{rsvpStatus !== 'declined'}}">
+          <text class="t-caption">所选菜品</text>
+          <text class="t-body">{{confirmSummary.dishCount}} 道菜</text>
+        </view>
+      </view>
+
+      <button class="btn-primary" hover-class="btn-primary-hover" bindtap="goWall">
+        {{uiCopy.confirmSheetWallBtn || '看看今晚的餐桌'}}
+      </button>
+      <view class="back-home-link" bindtap="goHome">返回欢迎首页</view>
+    </view>
+  </view>
+</view>

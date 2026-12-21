@@ -1,0 +1,190 @@
+<page-meta
+  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-text-style="{{isNight ? 'light' : 'dark'}}"
+/>
+<view class="page-root {{isNight ? 'theme-night' : ''}}">
+  <nav-bar
+    overline="{{uiCopy.profileOverline || 'PROFILE'}}"
+    title="{{uiCopy.profileTitle || '我的'}}"
+  />
+  <privacy-popup />
+
+  <view class="container profile-body">
+    <!-- 个人资料卡 -->
+    <view wx:if="{{user}}" class="card user-card" bindtap="openEditSheet">
+      <name-avatar userId="{{user.id}}" name="{{user.realName}}" size="96" />
+      <view class="user-card-info">
+        <view class="user-name-line">
+          <text class="t-h2">{{user.realName}}</text>
+          <view wx:if="{{user.isHost}}" class="tag tag-primary" style="margin-left: 12rpx;">主人</view>
+          <view wx:if="{{user.wxTag}}" class="tag tag-sage" style="margin-left: 12rpx;">微信 #{{user.wxTag}}</view>
+        </view>
+        <view class="user-diet-tags" wx:if="{{user.dietaryTags.length > 0 || user.dietaryNote}}">
+          <view wx:for="{{user.dietaryTags}}" wx:key="*this" class="tag tag-rose">{{item}}</view>
+          <view wx:if="{{user.dietaryNote}}" class="tag tag-rose">{{user.dietaryNote}}</view>
+        </view>
+        <view wx:else class="t-caption" style="margin-top: 6rpx;">点击编辑称呼与常用忌口 ›</view>
+      </view>
+    </view>
+
+    <!-- 本场我的安排：清晰区分「有效赴约」「这次来不了」「已取消/未报名」 -->
+    <view wx:if="{{gathering}}" class="card section-card">
+      <view class="overline">{{gathering.issueNo}}</view>
+      <view class="t-h3" style="margin-top: 6rpx;">{{uiCopy.profileMyPlanTitle || '本场我的安排'}}</view>
+
+      <!-- 状态 A：已提交且非缺席 -->
+      <block wx:if="{{hasActiveOrder && myOrder.rsvpStatus !== 'declined'}}">
+        <view class="t-caption" style="margin-top: 12rpx;">{{gathering.title}} · {{myOrder.rsvpStatus === 'going' ? (uiCopy.rsvpGoingLabel || '欣然赴约') : (uiCopy.rsvpMaybeLabel || '还在确认')}} · {{myOrder.partySize}} 人 · 已选 {{myOrder.items.length}} 道菜</view>
+        <view class="plan-actions">
+          <button class="btn-secondary" style="flex: 1" bindtap="goEditOrder">修改选择</button>
+          <button class="btn-danger" style="flex: 1" bindtap="confirmCancelOrder">{{uiCopy.profileCancelBtn || '取消本次赴约'}}</button>
+        </view>
+      </block>
+
+      <!-- 状态 B：已提交「这次来不了」 -->
+      <block wx:if="{{hasActiveOrder && myOrder.rsvpStatus === 'declined'}}">
+        <view class="t-caption" style="margin-top: 12rpx;">{{gathering.title}} · {{uiCopy.rsvpDeclinedLabel || '这次来不了'}}（已留祝福）</view>
+        <view class="plan-actions">
+          <button class="btn-secondary" style="flex: 1" bindtap="goEditOrder">改为赴约</button>
+        </view>
+      </block>
+
+      <!-- 状态 C：已取消或尚未提交（彻底隐藏「取消本次赴约」按钮） -->
+      <block wx:if="{{!hasActiveOrder}}">
+        <view class="t-caption" style="margin-top: 12rpx;">{{gathering.title}} · {{cancelledNotice ? '已取消本次赴约，如需参加可随时重新报名' : '尚未提交本场赴约安排'}}</view>
+        <view class="plan-actions">
+          <button class="btn-secondary" style="flex: 1" bindtap="goEditOrder">{{gathering.status === 'locked' ? '登记行程与人数' : '重新报名参加'}}</button>
+        </view>
+      </block>
+    </view>
+
+    <!-- 外观主题切换（夜宴深色模式） -->
+    <view wx:if="{{controls.profileShowThemeSwitch}}" class="card section-card">
+      <view class="t-h3" style="margin-bottom: 20rpx;">{{uiCopy.profileThemeTitle || '外观主题'}}</view>
+      <view class="theme-switch-grid">
+        <view
+          class="theme-opt {{themeMode === 'light' ? 'is-active' : ''}}"
+          data-mode="light"
+          bindtap="selectThemeMode"
+        >日间燕麦米</view>
+        <view
+          class="theme-opt {{themeMode === 'night' ? 'is-active' : ''}}"
+          data-mode="night"
+          bindtap="selectThemeMode"
+        >夜宴深色</view>
+        <view
+          class="theme-opt {{themeMode === 'system' ? 'is-active' : ''}}"
+          data-mode="system"
+          bindtap="selectThemeMode"
+        >跟随系统</view>
+      </view>
+    </view>
+
+    <!-- 往期做客记录 -->
+    <view wx:if="{{controls.profileShowHistory}}" class="card section-card">
+      <view class="t-h3" style="margin-bottom: 20rpx;">{{uiCopy.profileHistoryTitle || '往期做客记录'}}</view>
+      <block wx:if="{{history.length === 0}}">
+        <view class="t-caption">{{uiCopy.profileHistoryEmpty || '还没有归档的往期聚会记录'}}</view>
+      </block>
+      <block wx:if="{{history.length > 0}}">
+        <view wx:for="{{history}}" wx:key="id" class="history-row">
+          <view class="history-top">
+            <view class="overline">{{item.gathering.issueNo}} · 已结束</view>
+            <view class="t-caption">{{item.gathering.eventDate}}</view>
+          </view>
+          <view class="t-h3" style="margin-top: 6rpx;">{{item.gathering.title}}</view>
+          <view wx:if="{{item.dishSummary}}" class="t-caption" style="margin-top: 6rpx;">点过：{{item.dishSummary}}</view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 低调主人身份绑定与退出登录入口 -->
+    <view class="footer-links">
+      <view wx:if="{{user && !user.isHost}}" class="host-bind-entry" bindtap="openHostSheet">
+        <view class="t-caption">{{uiCopy.profileHostBindTitle || '主人身份绑定'}} ›</view>
+      </view>
+      <view wx:if="{{user}}" class="host-bind-entry" bindtap="confirmLogout">
+        <view class="t-caption">退出当前登录 ›</view>
+      </view>
+    </view>
+
+    <view class="tabbar-spacer"></view>
+  </view>
+
+  <!-- 编辑个人资料抽屉 -->
+  <view wx:if="{{showEditSheet}}" class="sheet-mask" bindtap="closeEditSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="t-h2" style="margin-bottom: 28rpx;">编辑个人资料</view>
+      <view class="t-caption" style="margin-bottom: 8rpx;">真实姓名或常用称呼</view>
+      <input
+        class="sheet-input {{controls.profileAllowEditName === false && !(user && user.isHost) ? 'is-disabled' : ''}}"
+        type="nickname"
+        maxlength="20"
+        cursor-spacing="120"
+        disabled="{{controls.profileAllowEditName === false && !(user && user.isHost)}}"
+        value="{{editName}}"
+        bindinput="onEditNameInput"
+      />
+      <view
+        wx:if="{{controls.profileAllowEditName === false && !(user && user.isHost)}}"
+        class="t-caption"
+        style="margin-top: 8rpx; color: var(--c-malt-text);"
+      >已开启实名锁定，如需修改姓名请联系主人</view>
+
+      <view class="t-caption" style="margin: 28rpx 0 12rpx;">常用忌口</view>
+      <view class="chip-wrap">
+        <view
+          wx:for="{{dietaryOptions}}"
+          wx:key="*this"
+          class="opt-chip {{editTagMap[item] ? 'is-rose' : ''}}"
+          data-tag="{{item}}"
+          bindtap="toggleEditTag"
+        >
+          <text wx:if="{{editTagMap[item]}}">✓ </text>
+          <text>{{item}}</text>
+        </view>
+      </view>
+
+      <input
+        class="sheet-input"
+        style="margin-top: 20rpx;"
+        maxlength="120"
+        cursor-spacing="140"
+        placeholder="补充忌口说明（选填）"
+        value="{{editNote}}"
+        bindinput="onEditNoteInput"
+      />
+
+      <button
+        class="btn-primary"
+        style="margin-top: 36rpx;"
+        loading="{{savingProfile}}"
+        bindtap="saveProfile"
+      >保存资料</button>
+    </view>
+  </view>
+
+  <!-- 主人身份绑定抽屉 -->
+  <view wx:if="{{showHostSheet}}" class="sheet-mask" bindtap="closeHostSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="t-h2" style="margin-bottom: 12rpx;">主人身份绑定</view>
+      <view class="t-caption" style="margin-bottom: 24rpx;">输入部署时配置的管理员密码，验证后可在小程序首页快捷建局与转发邀请</view>
+      <input
+        class="sheet-input"
+        password
+        cursor-spacing="140"
+        placeholder="请输入管理员密码"
+        value="{{hostPassword}}"
+        bindinput="onHostPwdInput"
+      />
+      <button
+        class="btn-primary"
+        style="margin-top: 32rpx;"
+        loading="{{bindingHost}}"
+        bindtap="submitHostBind"
+      >验证并绑定为主人</button>
+    </view>
+  </view>
+</view>

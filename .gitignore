@@ -1,0 +1,28 @@
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# 环境变量与密钥
+.env
+.env.local
+.env.*.local
+
+# 依赖与构建产物
+node_modules/
+admin/dist/
+server/dist/
+*.log
+npm-debug.log*
+
+# 运行时数据卷（SQLite 与上传图片）
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# 微信开发者工具临时缓存
+miniprogram/project.private.config.json

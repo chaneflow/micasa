@@ -1,0 +1,151 @@
+<page-meta
+  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-text-style="{{isNight ? 'light' : 'dark'}}"
+/>
+<view class="page-root {{isNight ? 'theme-night' : ''}}">
+  <nav-bar
+    overline="{{gathering ? (uiCopy.brandSubtitle + ' · ' + gathering.issueNo) : (uiCopy.brandSubtitle || 'Mi Casa')}}"
+    title="{{gathering ? gathering.title : (uiCopy.wallTitle || '今晚的餐桌')}}"
+    scrolled="{{scrolled}}"
+  />
+  <privacy-popup />
+
+  <view class="container wall-body">
+    <!-- 顶部全员统计 -->
+    <view class="wall-hero">
+      <view class="wall-hero-top">
+        <view class="overline">{{uiCopy.wallOverline || 'TONIGHT'}}</view>
+        <view wx:if="{{isLocked}}" class="tag tag-malt">{{uiCopy.homeLockedBadge || '已锁定菜单'}}</view>
+      </view>
+      <view class="hero-nums">
+        <text class="t-display">{{summary.goingPeopleTotal}}</text>
+        <text class="hero-unit">位朋友</text>
+        <text class="hero-dot">·</text>
+        <text class="t-display">{{summary.dishCount}}</text>
+        <text class="hero-unit">道菜</text>
+      </view>
+      <view wx:if="{{summary.syncedClock}}" class="t-caption">{{summary.syncedClock}} 同步 · 下拉可刷新最新心愿</view>
+    </view>
+
+    <!-- 状态 1：加载骨架 -->
+    <block wx:if="{{loading}}">
+      <view style="margin-top: 32rpx;">
+        <view class="skeleton-block" style="height: 220rpx; margin-bottom: 24rpx;"></view>
+        <view class="skeleton-block" style="height: 260rpx;"></view>
+      </view>
+    </block>
+
+    <!-- 弱网加载失败重试态 -->
+    <block wx:if="{{!loading && loadError && !gathering}}">
+      <view class="card empty-wall">
+        <view class="t-h3">网络开了小差</view>
+        <view class="t-caption" style="margin-top: 12rpx;">暂时无法获取今晚的餐桌数据，请稍后重试</view>
+        <button class="btn-primary" style="margin-top: 36rpx;" bindtap="onRetryLoad">重新加载</button>
+      </view>
+    </block>
+
+    <!-- 状态 2：全员尚无人提交 -->
+    <block wx:if="{{!loading && !loadError && !hasContent}}">
+      <view class="card empty-wall">
+        <view class="t-body" style="color: var(--c-ink-2);">{{isLocked ? '菜单已锁定，可以登记你的行程与到达时间' : (uiCopy.wallEmptyTip || '还没有人点菜，来做第一个吧')}}</view>
+        <button wx:if="{{gathering}}" class="btn-primary" style="margin-top: 36rpx;" bindtap="goEditMyOrder">{{isLocked ? '登记我的行程与人数' : (uiCopy.homeMainCta || '挑几道想吃的')}}</button>
+      </view>
+    </block>
+
+    <!-- 状态 3：已有朋友提交回执 -->
+    <block wx:if="{{!loading && hasContent}}">
+      <!-- 本人尚未加入时的轻引导条 -->
+      <view wx:if="{{gathering && !hasMyOrder}}" class="join-banner" bindtap="goEditMyOrder">
+        <view class="join-banner-info">
+          <view class="join-banner-title">{{isLocked ? '还没登记你的行程' : '还没看到你的心愿'}}</view>
+          <view class="t-caption">{{isLocked ? '菜单已锁定，仍可补充到达时间与人数' : '看完大家选的，也来挑几道想吃的吧'}}</view>
+        </view>
+        <view class="join-banner-cta">{{isLocked ? '去登记' : '去点菜'}} ›</view>
+      </view>
+
+      <!-- 菜品热度细横条汇总 -->
+      <view wx:if="{{controls.wallShowDishBars && dishBars.length > 0}}" class="card bars-card">
+        <view class="t-h3" style="margin-bottom: 24rpx;">{{uiCopy.wallDishSectionTitle || '大家想吃的菜'}}</view>
+        <view wx:for="{{dishBars}}" wx:key="dishName" class="bar-row">
+          <view class="bar-row-top">
+            <view class="bar-dish-name">{{item.dishName}}</view>
+            <view class="bar-dish-stat {{item.countMode === 'portion' ? 'is-mist' : 'is-primary'}}">{{item.countMode === 'portion' ? ('共 ' + item.totalQuantity + ' 份') : (item.peopleCount + ' 人想吃')}}</view>
+          </view>
+          <view class="bar-track">
+            <view
+              class="bar-fill {{item.countMode === 'portion' ? 'is-mist' : 'is-primary'}}"
+              style="width: {{item.percent}}%;"
+            ></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 嘉宾心愿卡片流（本人置顶） -->
+      <view wx:if="{{goingCards.length > 0}}" class="section-head-line">
+        <view class="t-h3">{{uiCopy.wallGuestSectionTitle || '赴约的朋友'}}</view>
+      </view>
+
+      <view wx:for="{{goingCards}}" wx:key="id" class="card guest-card">
+        <view class="guest-head">
+          <view class="guest-head-left">
+            <name-avatar userId="{{item.userId}}" name="{{item.userName}}" size="64" />
+            <view>
+              <view class="guest-name-row">
+                <text class="t-h3">{{item.userName}}</text>
+                <view wx:if="{{item.isMe}}" class="tag tag-sage" style="margin-left: 12rpx;">我</view>
+              </view>
+              <view class="t-caption">{{item.partySize}} 人 · {{item.eta || '准点到达'}}</view>
+            </view>
+          </view>
+          <view wx:if="{{item.isMe}}" class="edit-link" bindtap="goEditMyOrder">{{uiCopy.wallMyEditLink || '去修改'}} ›</view>
+        </view>
+
+        <view class="hairline" style="margin: 24rpx 0;"></view>
+
+        <view wx:if="{{item.dishText}}" class="wish-line">
+          <view class="wish-label">想吃</view>
+          <view class="wish-val">{{item.dishText}}</view>
+        </view>
+
+        <view wx:if="{{item.activityText}}" class="wish-line">
+          <view class="wish-label">活动</view>
+          <view class="wish-val">{{item.activityText}}</view>
+        </view>
+
+        <view wx:if="{{item.customActivity}}" class="wish-line">
+          <view class="wish-label">愿望</view>
+          <view class="wish-val">{{item.customActivity}}</view>
+        </view>
+
+        <view wx:if="{{item.remark}}" class="wish-line">
+          <view class="wish-label">留言</view>
+          <view class="wish-val">{{item.remark}}</view>
+        </view>
+
+        <view wx:if="{{item.allDietary.length > 0}}" class="diet-row">
+          <view wx:for="{{item.allDietary}}" wx:for-item="dt" wx:key="*this" class="tag tag-rose">{{dt}}</view>
+        </view>
+      </view>
+
+      <!-- 待定 / 这次来不了 轻量折叠区 -->
+      <view wx:if="{{controls.wallShowInactiveFold && inactiveCards.length > 0}}" class="fold-box">
+        <view class="fold-head" bindtap="toggleInactive">
+          <view class="t-caption">{{uiCopy.wallDeclinedCollapseTitle || '还在确认 / 这次来不了'}}（{{inactiveCards.length}}）</view>
+          <view class="t-caption">{{inactiveExpanded ? '收起' : '展开'}}</view>
+        </view>
+
+        <view wx:if="{{inactiveExpanded}}" class="fold-list">
+          <view wx:for="{{inactiveCards}}" wx:key="id" class="fold-item">
+            <view class="fold-item-top">
+              <view class="fold-name">{{item.userName}}</view>
+              <view class="tag {{item.rsvpStatus === 'maybe' ? 'tag-malt' : 'tag-outline'}}">{{item.rsvpStatus === 'maybe' ? (uiCopy.rsvpMaybeLabel || '还在确认') : (uiCopy.rsvpDeclinedLabel || '这次来不了')}}</view>
+            </view>
+            <view wx:if="{{item.remark}}" class="t-caption" style="margin-top: 8rpx;">{{item.remark}}</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view class="tabbar-spacer"></view>
+  </view>
+</view>

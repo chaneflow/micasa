@@ -1,0 +1,131 @@
+.profile-body {
+  padding-top: 24rpx;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+  margin-bottom: 32rpx;
+}
+
+.user-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-name-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 8rpx;
+}
+
+.user-diet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 12rpx;
+}
+
+.section-card {
+  margin-bottom: 32rpx;
+}
+
+.plan-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 28rpx;
+}
+
+.theme-switch-grid {
+  display: flex;
+  gap: 16rpx;
+}
+
+.theme-opt {
+  flex: 1;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: var(--radius-md);
+  background-color: var(--c-bg);
+  border: 2rpx solid transparent;
+  font-size: 26rpx;
+  color: var(--c-ink-2);
+}
+
+.theme-opt.is-active {
+  border-color: var(--c-primary-fill);
+  background-color: var(--c-primary-tint);
+  color: var(--c-primary-text);
+  font-weight: 600;
+}
+
+.history-row {
+  padding: 24rpx 0;
+  border-top: 1rpx solid var(--c-line);
+}
+
+.history-row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40rpx;
+  padding: 20rpx 0;
+}
+
+.host-bind-entry {
+  text-align: center;
+  padding: 12rpx 8rpx;
+}
+
+.sheet-input {
+  height: 88rpx;
+  background-color: var(--c-bg);
+  border-radius: var(--radius-input);
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: var(--c-ink);
+  box-sizing: border-box;
+}
+
+.sheet-input.is-disabled {
+  opacity: 0.58;
+}
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.opt-chip {
+  height: 56rpx;
+  padding: 0 22rpx;
+  border-radius: var(--radius-tag);
+  background-color: var(--c-bg);
+  border: 1rpx solid var(--c-line);
+  color: var(--c-ink-2);
+  font-size: 24rpx;
+  display: inline-flex;
+  align-items: center;
+}
+
+.opt-chip.is-rose {
+  background-color: var(--c-rose-tint);
+  border-color: var(--c-rose-fill);
+  color: var(--c-rose-text);
+  font-weight: 500;
+}

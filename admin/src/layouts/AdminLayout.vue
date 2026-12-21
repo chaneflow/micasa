@@ -1,0 +1,164 @@
+<template>
+  <n-layout has-sider class="admin-shell">
+    <n-layout-sider
+      v-if="!isMobile"
+      bordered
+      :width="224"
+      content-style="padding: 20px 12px; display: flex; flex-direction: column; height: 100%;"
+    >
+      <div class="brand-box">
+        <div class="mi-overline">Mi Casa</div>
+        <div class="brand-cn">欢迎来到我家</div>
+      </div>
+
+      <n-menu
+        :value="activeKey"
+        :options="menuOptions"
+        @update:value="handleSelect"
+        style="flex: 1"
+      />
+
+      <div class="sider-footer">
+        <n-button quaternary block size="small" @click="toggleTheme">
+          {{ isNight ? '切换日间燕麦米' : '切换夜宴深色' }}
+        </n-button>
+        <n-button quaternary block size="small" @click="handleLogout">
+          退出管理后台
+        </n-button>
+      </div>
+    </n-layout-sider>
+
+    <n-layout>
+      <n-layout-header v-if="isMobile" bordered class="mobile-header">
+        <div class="mobile-header-left">
+          <n-button size="small" secondary @click="drawerOpen = true">菜单</n-button>
+          <div>
+            <span class="mi-overline">Mi Casa</span>
+            <span class="mobile-title">管理后台</span>
+          </div>
+        </div>
+        <n-button size="small" quaternary @click="toggleTheme">
+          {{ isNight ? '日间' : '夜宴' }}
+        </n-button>
+      </n-layout-header>
+
+      <n-layout-content content-style="padding: 20px; max-width: 1280px; margin: 0 auto; width: 100%;">
+        <router-view />
+      </n-layout-content>
+    </n-layout>
+
+    <n-drawer v-model:show="drawerOpen" placement="left" :width="240">
+      <n-drawer-content title="Mi Casa 管理后台" closable>
+        <n-menu :value="activeKey" :options="menuOptions" @update:value="handleSelectMobile" />
+        <div style="margin-top: 24px">
+          <n-button block secondary @click="handleLogout">退出登录</n-button>
+        </div>
+      </n-drawer-content>
+    </n-drawer>
+  </n-layout>
+</template>
+
+<script setup>
+/**
+ * 管理后台主布局壳
+ * 桌面端展示固定侧边导航栏，窄屏（< 840px）自动切换为顶部吸顶栏 + 左侧滑出抽屉菜单。
+ */
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NLayout,
+  NLayoutSider,
+  NLayoutHeader,
+  NLayoutContent,
+  NMenu,
+  NButton,
+  NDrawer,
+  NDrawerContent,
+} from 'naive-ui';
+import { useAdminTheme } from '../theme.js';
+import { setAdminToken } from '../api/http.js';
+
+const route = useRoute();
+const router = useRouter();
+const { isNight, toggleTheme } = useAdminTheme();
+
+const drawerOpen = ref(false);
+const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200);
+const isMobile = computed(() => windowWidth.value < 840);
+
+function onResize() {
+  windowWidth.value = window.innerWidth;
+}
+
+onMounted(() => window.addEventListener('resize', onResize));
+onUnmounted(() => window.removeEventListener('resize', onResize));
+
+const menuOptions = [
+  { label: '聚会工作台', key: 'dashboard' },
+  { label: '聚会场次', key: 'gatherings' },
+  { label: '菜品与分类', key: 'dishes' },
+  { label: '预设活动', key: 'activities' },
+  { label: '来客档案', key: 'users' },
+  { label: '到家指南', key: 'guide' },
+  { label: '前端配置与运维', key: 'settings' },
+];
+
+const activeKey = computed(() => String(route.name || 'dashboard'));
+
+function handleSelect(key) {
+  router.push(`/${key}`);
+}
+
+function handleSelectMobile(key) {
+  drawerOpen.value = false;
+  router.push(`/${key}`);
+}
+
+function handleLogout() {
+  setAdminToken('');
+  router.replace('/login');
+}
+</script>
+
+<style scoped>
+.admin-shell {
+  min-height: 100vh;
+}
+.brand-box {
+  padding: 6px 12px 20px;
+  border-bottom: 1px solid var(--c-line);
+  margin-bottom: 12px;
+}
+.brand-cn {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-ink);
+  margin-top: 2px;
+}
+.sider-footer {
+  border-top: 1px solid var(--c-line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.mobile-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mobile-title {
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+</style>

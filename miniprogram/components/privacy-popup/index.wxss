@@ -1,0 +1,14 @@
+.privacy-text {
+  margin: 24rpx 0 40rpx;
+  color: var(--c-ink-2);
+}
+
+.privacy-link {
+  color: var(--c-primary-text);
+  text-decoration: underline;
+}
+
+.privacy-actions {
+  display: flex;
+  gap: 20rpx;
+}

@@ -1,0 +1,121 @@
+.register-wrap {
+  padding-top: 48rpx;
+  padding-bottom: 80rpx;
+}
+
+.reg-title {
+  margin-top: 12rpx;
+}
+
+.reg-sub {
+  margin-top: 12rpx;
+}
+
+.wx-bound-banner {
+  margin-top: 28rpx;
+  padding: 22rpx 24rpx;
+  border-radius: var(--radius-md);
+  background-color: var(--c-card);
+  border: 1rpx solid var(--c-line);
+}
+
+.wx-bound-desc {
+  margin-top: 10rpx;
+  line-height: 1.5;
+}
+
+.invite-gate-card {
+  margin-top: 36rpx;
+  padding: 28rpx;
+  border-radius: var(--radius-md);
+  background-color: var(--c-malt-tint);
+}
+
+.invite-gate-tip {
+  margin-top: 8rpx;
+  color: var(--c-malt-text);
+}
+
+.field-block {
+  margin-top: 56rpx;
+}
+
+.block-label {
+  margin-bottom: 24rpx;
+}
+
+.name-input {
+  height: 96rpx;
+  background-color: var(--c-card);
+  border-radius: var(--radius-input);
+  padding: 0 32rpx;
+  font-size: 32rpx;
+  color: var(--c-ink);
+  border: 2rpx solid transparent;
+  box-sizing: border-box;
+}
+
+.name-input.is-focused {
+  border-color: var(--c-primary-fill);
+}
+
+.note-input {
+  height: 88rpx;
+  background-color: var(--c-card);
+  border-radius: var(--radius-input);
+  padding: 0 28rpx;
+  font-size: 28rpx;
+  color: var(--c-ink);
+  margin-top: 24rpx;
+  box-sizing: border-box;
+}
+
+.ph-text {
+  color: var(--c-ink-3);
+}
+
+.privacy-note {
+  margin-top: 16rpx;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.chip-item {
+  height: 60rpx;
+  padding: 0 24rpx;
+  border-radius: var(--radius-tag);
+  background-color: var(--c-card);
+  border: 1rpx solid var(--c-line);
+  color: var(--c-ink-2);
+  font-size: 26rpx;
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.chip-item.is-selected {
+  background-color: var(--c-rose-tint);
+  border-color: var(--c-rose-fill);
+  color: var(--c-rose-text);
+  font-weight: 500;
+}
+
+.chip-check {
+  font-size: 24rpx;
+}
+
+.submit-wrap {
+  margin-top: 72rpx;
+}
+
+.back-login-link {
+  text-align: center;
+  margin-top: 24rpx;
+  padding: 12rpx 0;
+  font-size: 26rpx;
+  color: var(--c-ink-2);
+}

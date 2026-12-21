@@ -1,0 +1,12 @@
+<view wx:if="{{!hidden}}" class="tabbar-wrap {{isNight ? 'theme-night' : ''}}">
+  <view
+    wx:for="{{list}}"
+    wx:key="key"
+    class="tab-item {{selected === index ? 'is-active' : ''}}"
+    data-index="{{index}}"
+    bindtap="switchTab"
+  >
+    <view class="tab-icon icon-{{item.key}}"></view>
+    <text class="tab-label">{{item.text}}</text>
+  </view>
+</view>

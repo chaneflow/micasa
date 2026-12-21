@@ -1,0 +1,26 @@
+<view wx:if="{{show}}" class="modal-mask" bindtap="onClose">
+  <view class="modal-card" catchtap="true">
+    <view class="overline">PRIVATE INVITATION</view>
+    <view class="t-h2 modal-title">{{title}}</view>
+    <view class="t-caption modal-sub">{{gatheringMeta || gatheringTitle || subtitle}}</view>
+    <input
+      class="modal-input {{focused ? 'is-focused' : ''}}"
+      cursor-spacing="120"
+      placeholder="{{placeholder}}"
+      placeholder-class="input-ph"
+      value="{{code}}"
+      bindinput="onInput"
+      bindfocus="onFocus"
+      bindblur="onBlur"
+      confirm-type="done"
+      bindconfirm="onSubmit"
+    />
+    <button
+      class="btn-primary"
+      hover-class="btn-primary-hover"
+      loading="{{loading}}"
+      bindtap="onSubmit"
+    >{{submitText}}</button>
+    <view wx:if="{{closable}}" class="modal-cancel-link" bindtap="onClose">暂不输入，看看其他场次</view>
+  </view>
+</view>

@@ -1,0 +1,613 @@
+<page-meta
+  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-text-style="{{isNight ? 'light' : 'dark'}}"
+/>
+<view class="page-root {{isNight ? 'theme-night' : ''}}">
+  <nav-bar
+    overline="{{gathering && !requiresInviteCode && gathering.issueNo ? (uiCopy.brandSubtitle + ' · ' + gathering.issueNo) : (uiCopy.brandSubtitle || 'Mi Casa')}}"
+    scrolled="{{scrolled}}"
+  />
+  <privacy-popup />
+
+  <invite-modal
+    show="{{showInviteModal}}"
+    title="{{uiCopy.inviteCodeTitle}}"
+    subtitle="{{uiCopy.inviteCodeSubtitle}}"
+    placeholder="{{uiCopy.inviteCodePlaceholder}}"
+    submitText="{{uiCopy.inviteCodeSubmitBtn}}"
+    gatheringTitle="{{gathering ? gathering.title : ''}}"
+    gatheringMeta="{{inviteModalMeta}}"
+    closable="{{true}}"
+    loading="{{verifyingCode}}"
+    bind:submit="onSubmitInviteCode"
+    bind:close="onCloseInviteModal"
+  />
+
+  <!-- 隐藏 Canvas 用于绘制 5:4 微信邀请分享卡片 -->
+  <canvas
+    id="shareCanvas"
+    type="2d"
+    style="position: fixed; left: -9999px; width: 500px; height: 400px;"
+  ></canvas>
+
+  <view class="container home-body">
+    <!-- 骨架屏 -->
+    <block wx:if="{{loading}}">
+      <view class="skeleton-wrap">
+        <view class="skeleton-block" style="height: 60rpx; width: 60%; margin-bottom: 32rpx;"></view>
+        <view class="skeleton-block" style="height: 460rpx; width: 100%; margin-bottom: 32rpx;"></view>
+        <view class="skeleton-block" style="height: 120rpx; width: 100%;"></view>
+      </view>
+    </block>
+
+    <!-- 弱网加载失败重试态 -->
+    <block wx:if="{{!loading && loadError && !gathering}}">
+      <view class="empty-card card">
+        <view class="overline">CONNECTION</view>
+        <view class="t-h2" style="margin-top: 12rpx;">网络开了小差</view>
+        <view class="t-caption" style="margin-top: 12rpx;">暂时无法连接家里的小服务器，请稍后重试</view>
+        <button class="btn-primary" style="margin-top: 40rpx;" bindtap="onRetryLoad">重新加载</button>
+      </view>
+    </block>
+
+    <!-- 空场次状态 -->
+    <block wx:if="{{!loading && !loadError && !gathering}}">
+      <view class="empty-card card">
+        <view class="overline">MI CASA</view>
+        <view class="t-h2" style="margin-top: 12rpx;">{{uiCopy.homeEmptyGatheringTitle}}</view>
+        <view class="t-caption" style="margin-top: 12rpx;">{{uiCopy.homeEmptyGatheringDesc}}</view>
+        <button
+          wx:if="{{user && user.isHost}}"
+          class="btn-primary"
+          style="margin-top: 40rpx;"
+          bindtap="openCreateSheet"
+        >新建第一场聚会</button>
+        <view
+          wx:if="{{user && user.isHost && pendingDropInCount > 0}}"
+          class="guest-switch-link"
+          style="margin-top: 24rpx;"
+          bindtap="openHostDropInSheet"
+        >查看待处理来访申请（{{pendingDropInCount}}） ›</view>
+      </view>
+    </block>
+
+    <!-- 未解锁私密场次脱敏视图（仅展示日期、时间与私密聚会占位，允许切换其他排期或提交临时起意申请） -->
+    <block wx:if="{{!loading && gathering && requiresInviteCode}}">
+      <view class="brand-header">
+        <view class="brand-title-cn {{uiCopy.brandTitle === '欢迎来到我家' ? 'is-serif-brand' : ''}}">{{uiCopy.brandTitle || '欢迎来到我家'}}</view>
+      </view>
+
+      <!-- 近期聚会排期横向浏览 -->
+      <view
+        wx:if="{{moduleConfig.controls.homeShowSchedule !== false && scheduleGatherings.length > 0}}"
+        class="schedule-section"
+      >
+        <view class="schedule-head">
+          <view class="overline">{{uiCopy.homeScheduleOverline || 'SCHEDULE'}}</view>
+          <view class="t-h3" style="margin-top: 4rpx;">{{uiCopy.homeScheduleTitle || '近期聚会排期'}}</view>
+        </view>
+        <scroll-view class="schedule-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="schedule-track">
+            <view
+              wx:for="{{scheduleGatherings}}"
+              wx:key="id"
+              class="schedule-card {{item.isCurrent ? 'is-active' : ''}}"
+              data-id="{{item.id}}"
+              bindtap="onTapScheduleCard"
+            >
+              <view class="schedule-card-top">
+                <view class="schedule-md">{{item.md}}</view>
+                <view class="schedule-time">{{item.timeLabel}}</view>
+              </view>
+              <view class="schedule-title">{{item.title}}</view>
+              <view class="schedule-foot">
+                <view wx:if="{{!item.hasAccess}}" class="tag tag-malt">需邀请码</view>
+                <view wx:if="{{item.hasAccess && item.status === 'locked'}}" class="tag tag-malt">已锁菜</view>
+                <view wx:if="{{item.hasAccess && item.status !== 'locked'}}" class="tag tag-sage">已解锁</view>
+              </view>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view class="card private-card">
+        <view class="overline">PRIVATE GATHERING</view>
+        <view class="date-row" style="margin-top: 16rpx;">
+          <text class="t-display date-md">{{displayDate.md}}</text>
+          <view class="date-meta">
+            <text class="t-body">{{displayDate.weekday}}</text>
+            <text class="t-caption">{{gathering.eventTime || '时间待定'}}</text>
+          </view>
+        </view>
+        <view class="t-h2" style="margin-top: 24rpx;">私密聚会（需邀请码）</view>
+        <view class="t-caption" style="margin-top: 10rpx;">输入主人告知的邀请码后即可查看完整主题、菜单与赴约名单</view>
+        <button class="btn-primary" style="margin-top: 36rpx;" bindtap="reopenInviteModal">输入邀请码解锁本场</button>
+      </view>
+    </block>
+
+    <!-- 已授权场次：动态编排首页区块 -->
+    <block wx:if="{{!loading && gathering && !requiresInviteCode}}">
+      <block wx:for="{{sectionOrder}}" wx:key="*this" wx:for-item="secKey">
+        <!-- 1. 主人快捷工具条 -->
+        <view
+          wx:if="{{secKey === 'hostToolbar' && user && user.isHost && moduleConfig.controls.hostToolbarEnabled}}"
+          class="host-bar"
+        >
+          <view class="host-bar-top">
+            <text class="overline">HOST TOOLS</text>
+            <view class="host-bar-right">
+              <text class="t-caption">{{gathering.issueNo}} · {{gathering.hasInviteCode ? ('口令 ' + gathering.inviteCode) : '免口令'}}</text>
+              <view
+                class="host-dropin-pill {{pendingDropInCount > 0 ? 'has-pending' : ''}}"
+                bindtap="openHostDropInSheet"
+              >{{pendingDropInCount > 0 ? ('来访待审 ' + pendingDropInCount) : '来访申请'}}</view>
+            </view>
+          </view>
+          <view class="host-bar-actions">
+            <view class="host-action-btn" bindtap="openSwitchSheet">切场次</view>
+            <view class="host-action-btn" bindtap="openEditSheet">编辑本场</view>
+            <view class="host-action-btn" bindtap="openCreateSheet">+ 新建</view>
+            <view class="host-action-btn" bindtap="openStageSheet">进度</view>
+            <button class="host-action-btn host-share-btn" open-type="share">转发</button>
+          </view>
+        </view>
+
+        <!-- 2. 头部品牌区 + 近期聚会排期 -->
+        <block wx:if="{{secKey === 'brandHeader'}}">
+          <view class="brand-header">
+            <view class="brand-title-cn {{uiCopy.brandTitle === '欢迎来到我家' ? 'is-serif-brand' : ''}}">{{uiCopy.brandTitle || '欢迎来到我家'}}</view>
+            <view wx:if="{{gathering.announcement}}" class="announcement t-caption">{{gathering.announcement}}</view>
+          </view>
+
+          <view
+            wx:if="{{moduleConfig.controls.homeShowSchedule !== false && scheduleGatherings.length > 0}}"
+            class="schedule-section"
+          >
+            <view class="schedule-head">
+              <view class="overline">{{uiCopy.homeScheduleOverline || 'SCHEDULE'}}</view>
+              <view class="t-h3" style="margin-top: 4rpx;">{{uiCopy.homeScheduleTitle || '近期聚会排期'}}</view>
+            </view>
+            <scroll-view class="schedule-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+              <view class="schedule-track">
+                <view
+                  wx:for="{{scheduleGatherings}}"
+                  wx:key="id"
+                  class="schedule-card {{item.isCurrent ? 'is-active' : ''}}"
+                  data-id="{{item.id}}"
+                  bindtap="onTapScheduleCard"
+                >
+                  <view class="schedule-card-top">
+                    <view class="schedule-md">{{item.md}}</view>
+                    <view class="schedule-time">{{item.timeLabel}}</view>
+                  </view>
+                  <view class="schedule-title">{{item.title}}</view>
+                  <view class="schedule-foot">
+                    <view wx:if="{{!item.hasAccess}}" class="tag tag-malt">需邀请码</view>
+                    <view wx:if="{{item.hasAccess && item.status === 'locked'}}" class="tag tag-malt">已锁菜</view>
+                    <view wx:if="{{item.hasAccess && item.status !== 'locked'}}" class="tag tag-sage">{{item.isCurrent ? '当前场次' : '可进入'}}</view>
+                  </view>
+                </view>
+              </view>
+            </scroll-view>
+          </view>
+        </block>
+
+        <!-- 3. 场次主卡（含 4:3 封面或纯色期号回退） -->
+        <view wx:if="{{secKey === 'gatheringCard'}}" class="card main-card">
+          <view class="cover-box">
+            <image
+              wx:if="{{coverFullUrl}}"
+              class="cover-img"
+              src="{{coverFullUrl}}"
+              mode="aspectFill"
+            />
+            <view wx:else class="cover-fallback">
+              <text class="cover-fallback-issue">{{gathering.issueNo}}</text>
+            </view>
+          </view>
+
+          <view class="main-card-body">
+            <view class="t-h1">{{gathering.title}}</view>
+
+            <view class="date-row">
+              <text class="t-display date-md">{{displayDate.md}}</text>
+              <view class="date-meta">
+                <text class="t-body">{{displayDate.weekday}}</text>
+                <text class="t-caption">{{gathering.eventTime || '时间待定'}}</text>
+              </view>
+            </view>
+
+            <view class="guest-row" wx:if="{{confirmedGuests.length > 0}}">
+              <view class="avatar-stack">
+                <name-avatar
+                  wx:for="{{confirmedGuests}}"
+                  wx:key="userId"
+                  userId="{{item.userId}}"
+                  name="{{item.realName}}"
+                  size="60"
+                  stacked="{{index > 0}}"
+                />
+                <view wx:if="{{confirmedOverflow > 0}}" class="avatar-overflow">
+                  +{{confirmedOverflow}}
+                </view>
+              </view>
+              <text class="t-caption">共 {{confirmedPeopleTotal}} 位朋友已确认</text>
+            </view>
+            <view class="guest-row" wx:else>
+              <text class="t-caption">还没有朋友登记，快来做第一个</text>
+            </view>
+
+            <!-- 厨房进度条（位于场次主卡内底部，受后台 kitchenProgress 开关控制） -->
+            <view class="kitchen-box" wx:if="{{sectionEnabledMap.kitchenProgress !== false && kitchenStages.length > 0}}">
+              <view class="kitchen-head">
+                <view>
+                  <text class="kitchen-label">{{currentStageLabel}}</text>
+                  <text wx:if="{{kitchenUpdatedClock}}" class="kitchen-time"> · {{kitchenUpdatedClock}} 更新</text>
+                </view>
+                <view wx:if="{{gathering.status === 'locked'}}" class="tag tag-malt">{{uiCopy.homeLockedBadge || '已锁定菜单'}}</view>
+              </view>
+              <view class="kitchen-segments">
+                <view
+                  wx:for="{{kitchenStages}}"
+                  wx:key="key"
+                  class="kitchen-seg {{index < currentStageIndex ? 'is-done' : (index === currentStageIndex ? 'is-current' : '')}}"
+                ></view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 4. 个人状态条 -->
+        <view
+          wx:if="{{secKey === 'personalStatus' && myOrder}}"
+          class="status-banner {{myOrder.rsvpStatus === 'going' ? 'is-going' : 'is-maybe'}}"
+          bindtap="goMainAction"
+        >
+          <view class="status-banner-text">{{myOrderSummary}}</view>
+          <text class="status-banner-link">修改 ›</text>
+        </view>
+
+        <!-- 5. 核心入口信息列表（01/02/03 后台可配） -->
+        <view wx:if="{{secKey === 'entryList' && visibleEntries.length > 0}}" class="entry-list">
+          <view
+            wx:for="{{visibleEntries}}"
+            wx:key="id"
+            class="entry-item"
+            data-target="{{item.target}}"
+            bindtap="goEntry"
+          >
+            <text class="entry-index">{{item.indexLabel}}</text>
+            <view class="entry-info">
+              <view class="t-h3">{{item.title}}</view>
+              <view wx:if="{{item.subtitle}}" class="t-caption">{{item.subtitle}}</view>
+            </view>
+            <text class="entry-arrow">›</text>
+          </view>
+        </view>
+
+        <!-- 6. 到家指南卡片（不含 Wi-Fi） -->
+        <view
+          wx:if="{{secKey === 'guideCard' && (guideItems.length > 0 || locationGuide)}}"
+          class="card guide-card"
+        >
+          <view class="guide-head">
+            <view>
+              <view class="overline">{{uiCopy.homeGuideOverline || 'HOW TO GET HERE'}}</view>
+              <view class="t-h2" style="margin-top: 6rpx;">{{uiCopy.homeGuideTitle || '到家指南'}}</view>
+            </view>
+            <view wx:if="{{locationGuide}}" class="guide-nav-btn" bindtap="openMapLocation">
+              {{uiCopy.homeGuideNavBtn || '打开地图导航'}}
+            </view>
+          </view>
+
+          <view class="guide-list">
+            <view wx:for="{{guideItems}}" wx:key="id" class="guide-row">
+              <view class="guide-row-top">
+                <text class="t-h3">{{item.title}}</text>
+                <view
+                  wx:if="{{item.copyable}}"
+                  class="guide-copy-btn"
+                  data-content="{{item.content}}"
+                  bindtap="copyGuideContent"
+                >复制</view>
+              </view>
+              <view class="t-caption guide-content">{{item.content}}</view>
+            </view>
+          </view>
+        </view>
+
+      </block>
+
+      <!-- 底部唯一陶土主按钮（常驻）+ 缺席弱链接（受后台 declineLink 开关独立控制） -->
+      <view class="home-cta-area">
+        <button
+          class="btn-primary"
+          hover-class="btn-primary-hover"
+          bindtap="goMainAction"
+        >{{myOrder ? (uiCopy.homeUpdateCta || '修改我的选择') : (uiCopy.homeMainCta || '挑几道想吃的')}}</button>
+        <view wx:if="{{sectionEnabledMap.declineLink !== false}}" class="decline-link" bindtap="goDecline">{{uiCopy.homeDeclineLink || '这次来不了？留句话'}} ›</view>
+      </view>
+    </block>
+
+    <!-- 临时起意想来做客（无论当前是否有开放聚会或是否解锁，客人皆可提交申请等待主人确认） -->
+    <block wx:if="{{!loading && !loadError && moduleConfig.controls.homeShowDropIn !== false}}">
+      <view class="dropin-section">
+        <view
+          wx:if="{{myLatestDropIn && myLatestDropIn.status === 'pending'}}"
+          class="card dropin-status-card"
+        >
+          <view class="dropin-status-head">
+            <view class="tag tag-malt">等待主人确认</view>
+            <view class="dropin-action-link" bindtap="withdrawMyDropIn">撤回申请</view>
+          </view>
+          <view class="t-h3" style="margin-top: 12rpx;">你已提交临时做客申请</view>
+          <view class="t-caption" style="margin-top: 6rpx;">期望时间：{{myLatestDropIn.desiredDate}} {{myLatestDropIn.desiredTime || ''}} · {{myLatestDropIn.partySize}} 人</view>
+          <view wx:if="{{myLatestDropIn.message}}" class="t-caption" style="margin-top: 6rpx;">留言：{{myLatestDropIn.message}}</view>
+        </view>
+
+        <view
+          wx:if="{{myLatestDropIn && myLatestDropIn.status === 'accepted'}}"
+          class="card dropin-status-card"
+        >
+          <view class="dropin-status-head">
+            <view class="tag tag-sage">主人已同意</view>
+            <view wx:if="{{myLatestDropIn.gatheringId}}" class="dropin-action-link" bindtap="enterAcceptedDropIn">进入这场聚会 ›</view>
+          </view>
+          <view class="t-h3" style="margin-top: 12rpx;">{{myLatestDropIn.gatheringTitle || '临时小聚已安排好'}}</view>
+          <view wx:if="{{myLatestDropIn.hostReply}}" class="t-caption" style="margin-top: 6rpx;">主人回复：{{myLatestDropIn.hostReply}}</view>
+        </view>
+
+        <view
+          wx:if="{{myLatestDropIn && myLatestDropIn.status === 'declined'}}"
+          class="card dropin-status-card"
+        >
+          <view class="dropin-status-head">
+            <view class="tag tag-rose">暂未成行</view>
+            <view class="dropin-action-link" bindtap="openDropInSheet">重新预约</view>
+          </view>
+          <view class="t-caption" style="margin-top: 10rpx;">{{myLatestDropIn.hostReply || '主人这次行程不便，改天再约吧'}}</view>
+        </view>
+
+        <view
+          wx:if="{{!myLatestDropIn || myLatestDropIn.status !== 'pending'}}"
+          class="dropin-trigger-btn"
+          bindtap="openDropInSheet"
+        >
+          <view class="dropin-trigger-left">
+            <view class="overline">SPONTANEOUS VISIT</view>
+            <view class="t-h3" style="margin-top: 4rpx;">{{uiCopy.homeDropInBtn || '临时起意想来做客'}}</view>
+            <view class="t-caption" style="margin-top: 4rpx;">没有合适排期？提交想来的时间，立即通知主人确认</view>
+          </view>
+          <view class="dropin-trigger-arrow">›</view>
+        </view>
+      </view>
+    </block>
+
+    <view class="tabbar-spacer"></view>
+  </view>
+
+  <!-- 客人临时起意预约抽屉 -->
+  <view wx:if="{{showDropInSheet}}" class="sheet-mask" bindtap="closeDropInSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="t-h2">{{uiCopy.homeDropInTitle || '临时起意预约'}}</view>
+      <view class="t-caption" style="margin-top: 8rpx; margin-bottom: 24rpx;">{{uiCopy.homeDropInSubtitle || '选个想来的时间，提交后立即通知主人确认'}}</view>
+
+      <view class="quick-date-row">
+        <view
+          wx:for="{{dropInQuickDates}}"
+          wx:key="value"
+          class="quick-date-chip {{dropInForm.desiredDate === item.value ? 'is-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="pickDropInQuickDate"
+        >{{item.label}}</view>
+      </view>
+
+      <view class="form-row-2">
+        <view class="form-item" style="flex: 1;">
+          <view class="t-caption form-label">期望日期</view>
+          <picker mode="date" value="{{dropInForm.desiredDate}}" data-field="desiredDate" bindchange="onDropInFieldChange">
+            <view class="sheet-picker">{{dropInForm.desiredDate || '选择日期'}}</view>
+          </picker>
+        </view>
+        <view class="form-item" style="flex: 1;">
+          <view class="t-caption form-label">期望时间</view>
+          <picker mode="time" value="{{dropInForm.desiredTime}}" data-field="desiredTime" bindchange="onDropInFieldChange">
+            <view class="sheet-picker">{{dropInForm.desiredTime || '选择时间'}}</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <view class="t-caption form-label">同行人数</view>
+        <view class="stepper-row">
+          <view class="stepper-btn" data-delta="-1" bindtap="stepDropInPartySize">-</view>
+          <view class="stepper-val">{{dropInForm.partySize}} 人</view>
+          <view class="stepper-btn" data-delta="1" bindtap="stepDropInPartySize">+</view>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <view class="t-caption form-label">想对主人说（选填）</view>
+        <textarea
+          class="sheet-textarea"
+          cursor-spacing="120"
+          maxlength="300"
+          placeholder="比如突然想喝一杯、顺路过来蹭饭，或想吃什么菜"
+          value="{{dropInForm.message}}"
+          data-field="message"
+          bindinput="onDropInFieldChange"
+        />
+      </view>
+
+      <button
+        class="btn-primary"
+        style="margin-top: 20rpx;"
+        loading="{{submittingDropIn}}"
+        bindtap="submitDropInRequest"
+      >提交申请并通知主人</button>
+    </view>
+  </view>
+
+  <!-- 主人端审批临时起意申请抽屉 -->
+  <view wx:if="{{showHostDropInSheet}}" class="sheet-mask" bindtap="closeHostDropInSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="t-h2" style="margin-bottom: 8rpx;">临时起意来访申请</view>
+      <view class="t-caption" style="margin-bottom: 24rpx;">审批通过后将自动为该朋友放行，无需再输口令</view>
+
+      <block wx:if="{{loadingHostDropIns}}">
+        <view class="t-caption" style="padding: 40rpx 0; text-align: center;">正在加载申请记录...</view>
+      </block>
+
+      <block wx:if="{{!loadingHostDropIns && hostDropIns.length === 0}}">
+        <view class="t-caption" style="padding: 40rpx 0; text-align: center;">暂无朋友提交临时做客申请</view>
+      </block>
+
+      <scroll-view wx:if="{{!loadingHostDropIns && hostDropIns.length > 0}}" scroll-y style="max-height: 55vh;">
+        <view wx:for="{{hostDropIns}}" wx:key="id" class="host-dropin-card">
+          <view class="host-dropin-head">
+            <view class="t-h3">{{item.guestName}} · {{item.partySize}} 人</view>
+            <view wx:if="{{item.status === 'pending'}}" class="tag tag-primary">待确认</view>
+            <view wx:if="{{item.status === 'accepted'}}" class="tag tag-sage">已通过</view>
+            <view wx:if="{{item.status === 'declined'}}" class="tag tag-rose">已婉拒</view>
+          </view>
+          <view class="t-caption" style="margin-top: 8rpx;">期望时间：{{item.desiredDate}} {{item.desiredTime || '时间待商议'}}</view>
+          <view wx:if="{{item.message}}" class="t-caption" style="margin-top: 6rpx;">留言：{{item.message}}</view>
+          <view wx:if="{{item.status === 'pending'}}" class="host-dropin-actions">
+            <view
+              class="host-dropin-btn is-primary"
+              data-id="{{item.id}}"
+              data-action="accept_new"
+              data-guest="{{item.guestName}}"
+              bindtap="reviewHostDropIn"
+            >建新局通过</view>
+            <view
+              wx:if="{{gathering && (gathering.status === 'active' || gathering.status === 'locked')}}"
+              class="host-dropin-btn"
+              data-id="{{item.id}}"
+              data-action="accept_existing"
+              data-guest="{{item.guestName}}"
+              bindtap="reviewHostDropIn"
+            >邀入本场</view>
+            <view
+              class="host-dropin-btn is-danger"
+              data-id="{{item.id}}"
+              data-action="decline"
+              data-guest="{{item.guestName}}"
+              bindtap="reviewHostDropIn"
+            >婉拒</view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 场次切换抽屉 -->
+  <view wx:if="{{showSwitchSheet}}" class="sheet-mask" bindtap="closeSwitchSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="t-h2" style="margin-bottom: 24rpx;">选择聚会场次</view>
+      <view
+        wx:for="{{availableGatherings}}"
+        wx:key="id"
+        class="sheet-option-row {{gathering && gathering.id === item.id ? 'is-selected' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="selectGathering"
+      >
+        <view>
+          <text class="overline" style="margin-right: 12rpx;">{{item.issueNo}}</text>
+          <text class="t-h3">{{item.title}}</text>
+        </view>
+        <text class="t-caption">{{item.eventDate || ''}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 主人快切厨房进度抽屉 -->
+  <view wx:if="{{showStageSheet}}" class="sheet-mask" bindtap="closeStageSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="t-h2" style="margin-bottom: 12rpx;">播报厨房进度</view>
+      <view class="t-caption" style="margin-bottom: 28rpx;">切换至带锁标识阶段将自动锁定客人选菜</view>
+      <view
+        wx:for="{{kitchenStages}}"
+        wx:key="key"
+        class="sheet-option-row {{gathering && gathering.kitchenStatus === item.key ? 'is-selected' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="pickKitchenStage"
+      >
+        <text class="t-body">{{item.label}}</text>
+        <text wx:if="{{item.autoLockMenu}}" class="tag tag-malt">自动锁菜</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 主人快捷建局 / 编辑本场抽屉（原生日期时间选择器） -->
+  <view wx:if="{{showHostFormSheet}}" class="sheet-mask" bindtap="closeHostFormSheet">
+    <view class="sheet-panel" catchtap="true">
+      <view class="sheet-handle"></view>
+      <view class="t-h2" style="margin-bottom: 28rpx;">{{hostFormMode === 'edit' ? '编辑当前聚会' : '新建一场聚会'}}</view>
+      <view class="form-item">
+        <view class="t-caption form-label">场次标题</view>
+        <input
+          class="sheet-input"
+          cursor-spacing="120"
+          placeholder="例如：周末冬日围炉家宴"
+          value="{{hostForm.title}}"
+          data-field="title"
+          bindinput="onHostFormFieldChange"
+        />
+      </view>
+      <view class="form-row-2">
+        <view class="form-item" style="flex: 1;">
+          <view class="t-caption form-label">日期</view>
+          <picker mode="date" value="{{hostForm.eventDate}}" data-field="eventDate" bindchange="onHostFormFieldChange">
+            <view class="sheet-picker">{{hostForm.eventDate || '选择日期'}}</view>
+          </picker>
+        </view>
+        <view class="form-item" style="flex: 1;">
+          <view class="t-caption form-label">开席时间</view>
+          <picker mode="time" value="{{hostForm.eventTime}}" data-field="eventTime" bindchange="onHostFormFieldChange">
+            <view class="sheet-picker">{{hostForm.eventTime || '选择时间'}}</view>
+          </picker>
+        </view>
+      </view>
+      <view class="form-item">
+        <view class="t-caption form-label">聚会口令（{{hostFormMode === 'edit' ? '修改将作废旧转发卡片' : '留空表示免口令'}}）</view>
+        <input
+          class="sheet-input"
+          cursor-spacing="120"
+          placeholder="设定后通过微信卡片转发可免输直达"
+          value="{{hostForm.inviteCode}}"
+          data-field="inviteCode"
+          bindinput="onHostFormFieldChange"
+        />
+      </view>
+      <view class="form-item">
+        <view class="t-caption form-label">欢迎语 / 公告</view>
+        <input
+          class="sheet-input"
+          cursor-spacing="120"
+          placeholder="写一句给朋友们的招呼"
+          value="{{hostForm.announcement}}"
+          data-field="announcement"
+          bindinput="onHostFormFieldChange"
+        />
+      </view>
+      <view wx:if="{{hostFormMode === 'edit'}}" class="lock-switch-row">
+        <view>
+          <view class="t-body">锁定菜单（采买备菜中）</view>
+          <view class="t-caption">开启后客人不可再增删菜品，仍可修改到达时间与人数</view>
+        </view>
+        <switch checked="{{hostForm.isLocked}}" color="#A8644B" data-field="isLocked" bindchange="onHostFormFieldChange" />
+      </view>
+      <button
+        class="btn-primary"
+        style="margin-top: 24rpx;"
+        loading="{{savingHostForm}}"
+        bindtap="submitHostForm"
+      >{{hostFormMode === 'edit' ? '保存场次修改' : '创建并设为当前默认场次'}}</button>
+    </view>
+  </view>
+</view>
