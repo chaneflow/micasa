@@ -77,6 +77,12 @@ Page({
     },
     savingHostForm: false,
     shareImagePath: '',
+
+    // 复用大字号时间选择抽屉（供临时起意与主人建局/编辑共用）
+    showTimePicker: false,
+    timePickerTarget: '',
+    timePickerTitle: '选择时间',
+    timePickerValue: '18:30',
   },
 
   _pollTimer: null,
@@ -435,6 +441,39 @@ Page({
   onDropInFieldChange(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ [`dropInForm.${field}`]: e.detail.value });
+  },
+
+  /** 打开大字号时间选择抽屉（复用给临时起意期望时间与主人开席时间） */
+  openHomeTimePicker(e) {
+    const target = e.currentTarget.dataset.target;
+    const isDropIn = target === 'dropIn';
+    this.setData({
+      showTimePicker: true,
+      timePickerTarget: target,
+      timePickerTitle: isDropIn ? '选择期望到达时间' : '选择开席时间',
+      timePickerValue: isDropIn
+        ? this.data.dropInForm.desiredTime || '18:30'
+        : this.data.hostForm.eventTime || '18:30',
+    });
+  },
+
+  closeHomeTimePicker() {
+    this.setData({ showTimePicker: false });
+  },
+
+  onHomeTimeConfirm(e) {
+    const val = (e.detail && e.detail.value) || '18:30';
+    if (this.data.timePickerTarget === 'dropIn') {
+      this.setData({
+        showTimePicker: false,
+        'dropInForm.desiredTime': val,
+      });
+    } else {
+      this.setData({
+        showTimePicker: false,
+        'hostForm.eventTime': val,
+      });
+    }
   },
 
   stepDropInPartySize(e) {

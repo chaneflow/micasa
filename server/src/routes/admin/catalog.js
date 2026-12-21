@@ -18,6 +18,11 @@ import {
   safeDeleteUpload,
 } from '../../services/imageProcessor.js';
 import { getDishesWithStats } from '../../services/queries.js';
+import {
+  normalizeOrder,
+  placeNewItemOrder,
+  moveItemOrder,
+} from '../../services/ordering.js';
 import { parsePositiveId } from './helpers.js';
 
 export function registerAdminCatalogRoutes(router, { db, config }) {
@@ -56,10 +61,15 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
 
   router.post('/categories', (req, res) => {
     const body = categoryWriteSchema.parse(req.body);
-    const info = db
-      .prepare('INSERT INTO categories (name, sort_order, created_at) VALUES (?, ?, ?)')
-      .run(body.name, body.sortOrder, nowIso());
-    const row = db.prepare('SELECT * FROM categories WHERE id = ?').get(info.lastInsertRowid);
+    const createdId = db.transaction(() => {
+      const info = db
+        .prepare('INSERT INTO categories (name, sort_order, created_at) VALUES (?, ?, ?)')
+        .run(body.name, 99999, nowIso());
+      const newId = Number(info.lastInsertRowid);
+      placeNewItemOrder(db, 'categories', newId, body.sortOrder);
+      return newId;
+    })();
+    const row = db.prepare('SELECT * FROM categories WHERE id = ?').get(createdId);
     res.status(201).json({
       code: 0,
       data: { id: row.id, name: row.name, sortOrder: row.sort_order, dishCount: 0, createdAt: row.created_at },
@@ -72,11 +82,10 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
     if (!existing) throw new HttpError(404, 4043, '分类不存在');
 
     const body = categoryWriteSchema.parse(req.body);
-    db.prepare('UPDATE categories SET name = ?, sort_order = ? WHERE id = ?').run(
-      body.name,
-      body.sortOrder,
-      id
-    );
+    db.transaction(() => {
+      db.prepare('UPDATE categories SET name = ? WHERE id = ?').run(body.name, id);
+      moveItemOrder(db, 'categories', id, body.sortOrder);
+    })();
     const updated = db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
     res.json({
       code: 0,
@@ -84,7 +93,7 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
     });
   });
 
-  // 删除分类：若含菜品则必须提供 migrateToCategoryId 在同事务内迁移后再删
+  // 删除分类：若含菜品则必须提供 migrateToCategoryId 在同事务内迁移后再删，并重排剩余顺序
   router.delete('/categories/:id', (req, res) => {
     const id = parsePositiveId(req.params.id, '分类编号');
     const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
@@ -101,11 +110,23 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
       if (!target) throw new HttpError(404, 4043, '迁移目标分类不存在');
 
       db.transaction(() => {
-        db.prepare('UPDATE dishes SET category_id = ? WHERE category_id = ?').run(migrateTo, id);
+        const maxOrder = db
+          .prepare('SELECT COALESCE(MAX(sort_order), 0) AS m FROM dishes WHERE category_id = ?')
+          .get(migrateTo).m;
+        db.prepare('UPDATE dishes SET category_id = ?, sort_order = sort_order + ? WHERE category_id = ?').run(
+          migrateTo,
+          maxOrder,
+          id
+        );
+        normalizeOrder(db, 'dishes', { column: 'category_id', value: migrateTo });
         db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+        normalizeOrder(db, 'categories');
       })();
     } else {
-      db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+      db.transaction(() => {
+        db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+        normalizeOrder(db, 'categories');
+      })();
     }
 
     res.json({ code: 0, data: { deleted: true } });
@@ -131,34 +152,37 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
     if (!cat) throw new HttpError(400, 4006, '所属分类不存在');
 
     const now = nowIso();
-    const info = db
-      .prepare(
-        `INSERT INTO dishes (
-          category_id, name, description, ingredients_hint,
-          thumb_url, image_url, count_mode, tags, spicy_level,
-          base_gathering_count, is_available, sort_order, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
-        body.categoryId,
-        body.name,
-        body.description,
-        body.ingredientsHint,
-        body.thumbUrl,
-        body.imageUrl,
-        body.countMode,
-        JSON.stringify(body.tags),
-        body.spicyLevel,
-        body.baseGatheringCount,
-        body.isAvailable ? 1 : 0,
-        body.sortOrder,
-        now,
-        now
-      );
+    const newId = db.transaction(() => {
+      const info = db
+        .prepare(
+          `INSERT INTO dishes (
+            category_id, name, description, ingredients_hint,
+            thumb_url, image_url, count_mode, tags, spicy_level,
+            base_gathering_count, is_available, sort_order, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          body.categoryId,
+          body.name,
+          body.description,
+          body.ingredientsHint,
+          body.thumbUrl,
+          body.imageUrl,
+          body.countMode,
+          JSON.stringify(body.tags),
+          body.spicyLevel,
+          body.baseGatheringCount,
+          body.isAvailable ? 1 : 0,
+          99999,
+          now,
+          now
+        );
+      const id = Number(info.lastInsertRowid);
+      placeNewItemOrder(db, 'dishes', id, body.sortOrder, { column: 'category_id', value: body.categoryId });
+      return id;
+    })();
 
-    const dish = getDishesWithStats(db, { includeUnavailable: true }).find(
-      (d) => d.id === Number(info.lastInsertRowid)
-    );
+    const dish = getDishesWithStats(db, { includeUnavailable: true }).find((d) => d.id === newId);
     res.status(201).json({ code: 0, data: dish });
   });
 
@@ -171,28 +195,42 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
     const cat = db.prepare('SELECT id FROM categories WHERE id = ?').get(body.categoryId);
     if (!cat) throw new HttpError(400, 4006, '所属分类不存在');
 
-    db.prepare(
-      `UPDATE dishes SET
-        category_id = ?, name = ?, description = ?, ingredients_hint = ?,
-        thumb_url = ?, image_url = ?, count_mode = ?, tags = ?, spicy_level = ?,
-        base_gathering_count = ?, is_available = ?, sort_order = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(
-      body.categoryId,
-      body.name,
-      body.description,
-      body.ingredientsHint,
-      body.thumbUrl,
-      body.imageUrl,
-      body.countMode,
-      JSON.stringify(body.tags),
-      body.spicyLevel,
-      body.baseGatheringCount,
-      body.isAvailable ? 1 : 0,
-      body.sortOrder,
-      nowIso(),
-      id
-    );
+    db.transaction(() => {
+      db.prepare(
+        `UPDATE dishes SET
+          category_id = ?, name = ?, description = ?, ingredients_hint = ?,
+          thumb_url = ?, image_url = ?, count_mode = ?, tags = ?, spicy_level = ?,
+          base_gathering_count = ?, is_available = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(
+        body.categoryId,
+        body.name,
+        body.description,
+        body.ingredientsHint,
+        body.thumbUrl,
+        body.imageUrl,
+        body.countMode,
+        JSON.stringify(body.tags),
+        body.spicyLevel,
+        body.baseGatheringCount,
+        body.isAvailable ? 1 : 0,
+        nowIso(),
+        id
+      );
+
+      if (existing.category_id !== body.categoryId) {
+        normalizeOrder(db, 'dishes', { column: 'category_id', value: existing.category_id });
+        placeNewItemOrder(
+          db,
+          'dishes',
+          id,
+          body.sortOrder === undefined ? null : body.sortOrder,
+          { column: 'category_id', value: body.categoryId }
+        );
+      } else {
+        moveItemOrder(db, 'dishes', id, body.sortOrder, { column: 'category_id', value: body.categoryId });
+      }
+    })();
 
     // 清理被替换的旧菜品缩略图与预览大图
     if (existing.thumb_url && existing.thumb_url !== body.thumbUrl) {
@@ -211,7 +249,10 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
     const existing = db.prepare('SELECT * FROM dishes WHERE id = ?').get(id);
     if (!existing) throw new HttpError(404, 4044, '菜品不存在');
 
-    db.prepare('DELETE FROM dishes WHERE id = ?').run(id);
+    db.transaction(() => {
+      db.prepare('DELETE FROM dishes WHERE id = ?').run(id);
+      normalizeOrder(db, 'dishes', { column: 'category_id', value: existing.category_id });
+    })();
     if (existing.thumb_url) safeDeleteUpload(config.uploadsDir, existing.thumb_url);
     if (existing.image_url) safeDeleteUpload(config.uploadsDir, existing.image_url);
 
@@ -275,12 +316,17 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
 
   router.post('/activities', (req, res) => {
     const body = activityWriteSchema.parse(req.body);
-    const info = db
-      .prepare(
-        'INSERT INTO activities (title, description, is_enabled, sort_order, created_at) VALUES (?, ?, ?, ?, ?)'
-      )
-      .run(body.title, body.description, body.isEnabled ? 1 : 0, body.sortOrder, nowIso());
-    const a = db.prepare('SELECT * FROM activities WHERE id = ?').get(info.lastInsertRowid);
+    const createdId = db.transaction(() => {
+      const info = db
+        .prepare(
+          'INSERT INTO activities (title, description, is_enabled, sort_order, created_at) VALUES (?, ?, ?, ?, ?)'
+        )
+        .run(body.title, body.description, body.isEnabled ? 1 : 0, 99999, nowIso());
+      const newId = Number(info.lastInsertRowid);
+      placeNewItemOrder(db, 'activities', newId, body.sortOrder);
+      return newId;
+    })();
+    const a = db.prepare('SELECT * FROM activities WHERE id = ?').get(createdId);
     res.status(201).json({
       code: 0,
       data: {
@@ -300,9 +346,15 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
     if (!existing) throw new HttpError(404, 4045, '预设活动不存在');
 
     const body = activityWriteSchema.parse(req.body);
-    db.prepare(
-      'UPDATE activities SET title = ?, description = ?, is_enabled = ?, sort_order = ? WHERE id = ?'
-    ).run(body.title, body.description, body.isEnabled ? 1 : 0, body.sortOrder, id);
+    db.transaction(() => {
+      db.prepare('UPDATE activities SET title = ?, description = ?, is_enabled = ? WHERE id = ?').run(
+        body.title,
+        body.description,
+        body.isEnabled ? 1 : 0,
+        id
+      );
+      moveItemOrder(db, 'activities', id, body.sortOrder);
+    })();
     const a = db.prepare('SELECT * FROM activities WHERE id = ?').get(id);
     res.json({
       code: 0,
@@ -319,8 +371,12 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
 
   router.delete('/activities/:id', (req, res) => {
     const id = parsePositiveId(req.params.id, '活动编号');
-    const info = db.prepare('DELETE FROM activities WHERE id = ?').run(id);
-    if (info.changes === 0) throw new HttpError(404, 4045, '预设活动不存在');
+    const changes = db.transaction(() => {
+      const info = db.prepare('DELETE FROM activities WHERE id = ?').run(id);
+      if (info.changes > 0) normalizeOrder(db, 'activities');
+      return info.changes;
+    })();
+    if (changes === 0) throw new HttpError(404, 4045, '预设活动不存在');
     res.json({ code: 0, data: { deleted: true } });
   });
 
@@ -345,13 +401,18 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
   router.post('/guide-items', (req, res) => {
     const body = guideItemWriteSchema.parse(req.body);
     const now = nowIso();
-    const info = db
-      .prepare(
-        `INSERT INTO guide_items (title, content, copyable, is_enabled, sort_order, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(body.title, body.content, body.copyable ? 1 : 0, body.isEnabled ? 1 : 0, body.sortOrder, now, now);
-    const g = db.prepare('SELECT * FROM guide_items WHERE id = ?').get(info.lastInsertRowid);
+    const createdId = db.transaction(() => {
+      const info = db
+        .prepare(
+          `INSERT INTO guide_items (title, content, copyable, is_enabled, sort_order, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(body.title, body.content, body.copyable ? 1 : 0, body.isEnabled ? 1 : 0, 99999, now, now);
+      const newId = Number(info.lastInsertRowid);
+      placeNewItemOrder(db, 'guide_items', newId, body.sortOrder);
+      return newId;
+    })();
+    const g = db.prepare('SELECT * FROM guide_items WHERE id = ?').get(createdId);
     res.status(201).json({
       code: 0,
       data: {
@@ -373,10 +434,13 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
     if (!existing) throw new HttpError(404, 4046, '指南条目不存在');
 
     const body = guideItemWriteSchema.parse(req.body);
-    db.prepare(
-      `UPDATE guide_items SET title = ?, content = ?, copyable = ?, is_enabled = ?, sort_order = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(body.title, body.content, body.copyable ? 1 : 0, body.isEnabled ? 1 : 0, body.sortOrder, nowIso(), id);
+    db.transaction(() => {
+      db.prepare(
+        `UPDATE guide_items SET title = ?, content = ?, copyable = ?, is_enabled = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(body.title, body.content, body.copyable ? 1 : 0, body.isEnabled ? 1 : 0, nowIso(), id);
+      moveItemOrder(db, 'guide_items', id, body.sortOrder);
+    })();
     const g = db.prepare('SELECT * FROM guide_items WHERE id = ?').get(id);
     res.json({
       code: 0,
@@ -395,8 +459,12 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
 
   router.delete('/guide-items/:id', (req, res) => {
     const id = parsePositiveId(req.params.id, '指南条目编号');
-    const info = db.prepare('DELETE FROM guide_items WHERE id = ?').run(id);
-    if (info.changes === 0) throw new HttpError(404, 4046, '指南条目不存在');
+    const changes = db.transaction(() => {
+      const info = db.prepare('DELETE FROM guide_items WHERE id = ?').run(id);
+      if (info.changes > 0) normalizeOrder(db, 'guide_items');
+      return info.changes;
+    })();
+    if (changes === 0) throw new HttpError(404, 4046, '指南条目不存在');
     res.json({ code: 0, data: { deleted: true } });
   });
 }

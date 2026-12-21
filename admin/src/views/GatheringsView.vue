@@ -17,7 +17,7 @@
         <n-form label-placement="top">
           <n-grid cols="2" :x-gap="12">
             <n-grid-item>
-              <n-form-item label="杂志期号（留空自动生成）">
+              <n-form-item label="聚会期号（留空自动生成）">
                 <n-input v-model:value="form.issueNo" placeholder="例如 Vol.12" />
               </n-form-item>
             </n-grid-item>
@@ -43,12 +43,28 @@
           <n-grid cols="2" :x-gap="12">
             <n-grid-item>
               <n-form-item label="聚会日期">
-                <n-input v-model:value="form.eventDate" placeholder="YYYY-MM-DD，如 2026-12-20" />
+                <n-date-picker
+                  v-model:formatted-value="form.eventDate"
+                  type="date"
+                  value-format="yyyy-MM-dd"
+                  clearable
+                  :input-readonly="true"
+                  placeholder="选择聚会日期"
+                  style="width: 100%"
+                />
               </n-form-item>
             </n-grid-item>
             <n-grid-item>
               <n-form-item label="开席时间">
-                <n-input v-model:value="form.eventTime" placeholder="如 18:30" />
+                <n-time-picker
+                  v-model:formatted-value="form.eventTime"
+                  value-format="HH:mm"
+                  format="HH:mm"
+                  clearable
+                  :input-readonly="true"
+                  placeholder="选择开席时间"
+                  style="width: 100%"
+                />
               </n-form-item>
             </n-grid-item>
           </n-grid>
@@ -172,6 +188,7 @@ import {
   NCollapse,
   NCollapseItem,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NForm,
@@ -182,6 +199,7 @@ import {
   NSelect,
   NSpace,
   NSwitch,
+  NTimePicker,
   NCheckbox,
   useMessage,
   useDialog,
@@ -214,11 +232,29 @@ const overrideControls = ref(createDefaultControlOverrides());
 const overrideTheme = ref('');
 const triStateOptions = TRI_STATE_OPTIONS;
 
+/** 获取本地今日日期 YYYY-MM-DD，避免 UTC 时区偏移 */
+function getTodayYmd() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** 校验 YYYY-MM-DD 是否为真实公历日期 */
+function isValidCalendarDate(val) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const [y, m, d] = val.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 const form = ref({
   issueNo: '',
   title: '',
   coverUrl: '',
-  eventDate: '',
+  eventDate: null,
   eventTime: '18:30',
   announcement: '',
   inviteCode: '',
@@ -310,8 +346,8 @@ function openDrawer(row) {
       issueNo: row.issueNo,
       title: row.title,
       coverUrl: row.coverUrl || '',
-      eventDate: row.eventDate || '',
-      eventTime: row.eventTime || '',
+      eventDate: row.eventDate && isValidCalendarDate(row.eventDate) ? row.eventDate : null,
+      eventTime: row.eventTime || null,
       announcement: row.announcement || '',
       inviteCode: row.inviteCode || '',
       kitchenStatus: row.kitchenStatus || 'received',
@@ -332,7 +368,7 @@ function openDrawer(row) {
       issueNo: '',
       title: '',
       coverUrl: '',
-      eventDate: new Date().toISOString().slice(0, 10),
+      eventDate: getTodayYmd(),
       eventTime: '18:30',
       announcement: '',
       inviteCode: '',
@@ -370,6 +406,12 @@ async function save() {
     message.warning('请输入场次标题');
     return;
   }
+  const eventDate = form.value.eventDate || '';
+  const eventTime = form.value.eventTime || '';
+  if (eventDate && !isValidCalendarDate(eventDate)) {
+    message.warning('请选择有效的聚会日期（YYYY-MM-DD）');
+    return;
+  }
   const moduleOverrides = {};
   const controls = {};
   for (const def of controlOverrideDefs) {
@@ -382,7 +424,7 @@ async function save() {
 
   saving.value = true;
   try {
-    const payload = { ...form.value, moduleOverrides };
+    const payload = { ...form.value, eventDate, eventTime, moduleOverrides };
     if (editing.value) {
       await adminApi.updateGathering(editing.value.id, payload);
       message.success('场次已更新');

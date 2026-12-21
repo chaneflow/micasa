@@ -7,6 +7,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { DEFAULT_SETTINGS, SETTINGS_SCHEMAS } from '../schemas/settings.js';
 import { seedDatabase } from './seed.js';
+import { normalizeAllOrders } from '../services/ordering.js';
 
 /** 返回当前 ISO-8601 UTC 时间戳 */
 export function nowIso() {
@@ -48,7 +49,7 @@ export function createDatabase(dbPath = ':memory:', options = {}) {
   return db;
 }
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 4;
 
 function runMigrations(db) {
   const currentVersion = Number(db.pragma('user_version', { simple: true }) || 0);
@@ -85,6 +86,10 @@ function runMigrations(db) {
         CREATE INDEX IF NOT EXISTS idx_drop_in_user
           ON drop_in_requests(user_id, status);
       `);
+    }
+    // v4：统一将 categories / dishes / activities / guide_items 整理为从 1 开始的连续序号
+    if (currentVersion < 4) {
+      normalizeAllOrders(db);
     }
     db.pragma(`user_version = ${CURRENT_SCHEMA_VERSION}`);
   })();

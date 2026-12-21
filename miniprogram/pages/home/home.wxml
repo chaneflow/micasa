@@ -412,9 +412,7 @@
         </view>
         <view class="form-item" style="flex: 1;">
           <view class="t-caption form-label">期望时间</view>
-          <picker mode="time" value="{{dropInForm.desiredTime}}" data-field="desiredTime" bindchange="onDropInFieldChange">
-            <view class="sheet-picker">{{dropInForm.desiredTime || '选择时间'}}</view>
-          </picker>
+          <view class="sheet-picker" data-target="dropIn" bindtap="openHomeTimePicker">{{dropInForm.desiredTime || '选择时间'}}</view>
         </view>
       </view>
 
@@ -568,9 +566,7 @@
         </view>
         <view class="form-item" style="flex: 1;">
           <view class="t-caption form-label">开席时间</view>
-          <picker mode="time" value="{{hostForm.eventTime}}" data-field="eventTime" bindchange="onHostFormFieldChange">
-            <view class="sheet-picker">{{hostForm.eventTime || '选择时间'}}</view>
-          </picker>
+          <view class="sheet-picker" data-target="host" bindtap="openHomeTimePicker">{{hostForm.eventTime || '选择时间'}}</view>
         </view>
       </view>
       <view class="form-item">
@@ -610,4 +606,14 @@
       >{{hostFormMode === 'edit' ? '保存场次修改' : '创建并设为当前默认场次'}}</button>
     </view>
   </view>
+
+  <!-- 大字号时间选择抽屉（供临时起意与主人建局/编辑共用） -->
+  <time-picker-sheet
+    show="{{showTimePicker}}"
+    title="{{timePickerTitle}}"
+    value="{{timePickerValue}}"
+    isNight="{{isNight}}"
+    bind:close="closeHomeTimePicker"
+    bind:confirm="onHomeTimeConfirm"
+  />
 </view>

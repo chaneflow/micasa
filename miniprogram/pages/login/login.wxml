@@ -10,26 +10,17 @@
     <view class="login-hero">
       <view class="overline">{{uiCopy.brandSubtitle || 'Mi Casa'}}</view>
       <view class="brand-title-cn is-serif-brand">{{uiCopy.brandTitle || '欢迎来到我家'}}</view>
-      <view class="t-caption login-lead">每次到家做客，都从这里开始</view>
+      <view class="t-caption login-lead">饭菜与老友都在等你，进来坐坐吧</view>
     </view>
 
     <view class="card login-card">
-      <view class="overline">WECHAT ACCOUNT BINDING</view>
-      <view class="t-h2" style="margin-top: 10rpx;">先用微信快速登录</view>
-      <view class="login-points">
-        <view class="login-point-item">
-          <view class="point-index">01</view>
-          <view class="t-caption point-text">账号与当前微信唯一绑定，即使重名也互不串号</view>
-        </view>
-        <view class="login-point-item">
-          <view class="point-index">02</view>
-          <view class="t-caption point-text">首次登录将引导填写常用称呼，老朋友登录即刻直达</view>
-        </view>
-      </view>
+      <view class="overline">WELCOME HOME</view>
+      <view class="t-h2" style="margin-top: 10rpx;">很高兴你来家里做客</view>
+      <view class="t-caption login-welcome-desc">登录即可查看近期聚会排期，挑几道今天想吃的菜</view>
 
       <view wx:if="{{hasPendingInvite}}" class="invite-hint-bar">
-        <view class="tag tag-malt">已识别聚会邀请</view>
-        <view class="t-caption" style="margin-left: 12rpx;">登录完成后将自动前往目标场次</view>
+        <view class="tag tag-malt">已收到主人邀请</view>
+        <view class="t-caption" style="margin-left: 12rpx;">登录后将直达本场聚会</view>
       </view>
 
       <button

@@ -135,6 +135,29 @@ body {
   color: var(--c-primary-text);
 }
 
+/* 菜品分类区分色板（确保各类小卡片颜色各异且兼顾日/夜主题） */
+.mi-cat-0 { background-color: #F6E5DC; color: #9A482D; }
+.mi-cat-1 { background-color: #E3EFE2; color: #386942; }
+.mi-cat-2 { background-color: #F8EDD3; color: #875D18; }
+.mi-cat-3 { background-color: #E2ECF6; color: #375B82; }
+.mi-cat-4 { background-color: #EFE4F3; color: #6E427C; }
+.mi-cat-5 { background-color: #DFEFED; color: #2B6963; }
+.mi-cat-6 { background-color: #F7E3E7; color: #944456; }
+.mi-cat-7 { background-color: #ECEFD9; color: #576326; }
+.mi-cat-8 { background-color: #E5E8F8; color: #444C8A; }
+.mi-cat-9 { background-color: #EDE6DF; color: #695040; }
+
+html.theme-night .mi-cat-0 { background-color: #422B22; color: #E49A80; }
+html.theme-night .mi-cat-1 { background-color: #263829; color: #97C49C; }
+html.theme-night .mi-cat-2 { background-color: #40341D; color: #E0BD79; }
+html.theme-night .mi-cat-3 { background-color: #253342; color: #95B8DC; }
+html.theme-night .mi-cat-4 { background-color: #38293D; color: #C79ED4; }
+html.theme-night .mi-cat-5 { background-color: #223836; color: #8AC4BE; }
+html.theme-night .mi-cat-6 { background-color: #40282E; color: #DF97A6; }
+html.theme-night .mi-cat-7 { background-color: #333722; color: #BCC786; }
+html.theme-night .mi-cat-8 { background-color: #2A2E45; color: #A2ACE0; }
+html.theme-night .mi-cat-9 { background-color: #38302A; color: #C7B09E; }
+
 /* 手机单手买菜划勾行（行高 >= 56px，整行可点） */
 .shopping-row {
   display: flex;

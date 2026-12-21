@@ -23,8 +23,14 @@
           </n-form-item>
           <n-grid cols="2" :x-gap="12">
             <n-grid-item>
-              <n-form-item label="排序权重">
-                <n-input-number v-model:value="form.sortOrder" :min="0" style="width: 100%" />
+              <n-form-item label="显示顺序">
+                <n-input-number
+                  v-model:value="form.sortOrder"
+                  :min="1"
+                  clearable
+                  placeholder="留空默认排最后"
+                  style="width: 100%"
+                />
               </n-form-item>
             </n-grid-item>
             <n-grid-item>
@@ -33,6 +39,9 @@
               </n-form-item>
             </n-grid-item>
           </n-grid>
+          <div style="font-size: 12px; color: var(--c-ink-2)">
+            序号从 1 开始连续排列；留空自动排在最后，删除某条后下方序号自动递补。
+          </div>
         </n-form>
 
         <template #footer>
@@ -83,11 +92,11 @@ const form = ref({
   title: '',
   description: '',
   isEnabled: true,
-  sortOrder: 10,
+  sortOrder: null,
 });
 
 const columns = [
-  { title: '排序', key: 'sortOrder', width: 80 },
+  { title: '顺序', key: 'sortOrder', width: 75 },
   { title: '活动名称', key: 'title', width: 200, render: (row) => h('strong', row.title) },
   { title: '说明', key: 'description', render: (row) => row.description || '-' },
   {
@@ -131,7 +140,7 @@ function openDrawer(row) {
         isEnabled: row.isEnabled,
         sortOrder: row.sortOrder,
       }
-    : { title: '', description: '', isEnabled: true, sortOrder: 10 };
+    : { title: '', description: '', isEnabled: true, sortOrder: null };
   drawerOpen.value = true;
 }
 

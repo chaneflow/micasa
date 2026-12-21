@@ -20,11 +20,11 @@ export function seedDatabase(db) {
       const insertCat = db.prepare(
         'INSERT INTO categories (name, sort_order, created_at) VALUES (?, ?, ?)'
       );
-      const hotId = insertCat.run('热菜', 10, now).lastInsertRowid;
-      const coldId = insertCat.run('凉菜', 20, now).lastInsertRowid;
-      const soupId = insertCat.run('汤锅', 30, now).lastInsertRowid;
-      const stapleId = insertCat.run('主食', 40, now).lastInsertRowid;
-      const drinkId = insertCat.run('饮品甜点', 50, now).lastInsertRowid;
+      const hotId = insertCat.run('热菜', 1, now).lastInsertRowid;
+      const coldId = insertCat.run('凉菜', 2, now).lastInsertRowid;
+      const soupId = insertCat.run('汤锅', 3, now).lastInsertRowid;
+      const stapleId = insertCat.run('主食', 4, now).lastInsertRowid;
+      const drinkId = insertCat.run('饮品甜点', 5, now).lastInsertRowid;
 
       const insertDish = db.prepare(
         `INSERT INTO dishes (
@@ -44,7 +44,7 @@ export function seedDatabase(db) {
           ['招牌拿手', '下饭', '耗时炖煮'],
           '不辣',
           5,
-          10,
+          1,
         ],
         [
           hotId,
@@ -55,7 +55,7 @@ export function seedDatabase(db) {
           ['清淡', '招牌拿手'],
           '不辣',
           4,
-          20,
+          2,
         ],
         [
           hotId,
@@ -66,7 +66,7 @@ export function seedDatabase(db) {
           ['下饭'],
           '微辣',
           3,
-          30,
+          3,
         ],
         [
           coldId,
@@ -77,7 +77,7 @@ export function seedDatabase(db) {
           ['清淡', '应季'],
           '冷盘',
           6,
-          10,
+          1,
         ],
         [
           soupId,
@@ -88,7 +88,7 @@ export function seedDatabase(db) {
           ['清淡', '耗时炖煮'],
           '不辣',
           4,
-          10,
+          1,
         ],
         [
           stapleId,
@@ -99,7 +99,7 @@ export function seedDatabase(db) {
           ['招牌拿手', '下饭'],
           '不辣',
           3,
-          10,
+          1,
         ],
         [
           drinkId,
@@ -110,7 +110,7 @@ export function seedDatabase(db) {
           ['微醺', '应季'],
           '热饮',
           6,
-          10,
+          1,
         ],
         [
           drinkId,
@@ -121,7 +121,7 @@ export function seedDatabase(db) {
           ['清淡'],
           '冷饮',
           4,
-          20,
+          2,
         ],
       ];
 
@@ -147,10 +147,10 @@ export function seedDatabase(db) {
       const insertAct = db.prepare(
         'INSERT INTO activities (title, description, is_enabled, sort_order, created_at) VALUES (?, ?, 1, ?, ?)'
       );
-      insertAct.run('客厅投影看电影', '备好片单，吃饱窝在沙发慢慢看', 10, now);
-      insertAct.run('轻松桌游与纸牌', '规则简单，新手也能很快上手', 20, now);
-      insertAct.run('Switch 派对合作', '马力欧派对、胡闹厨房等多人游戏', 30, now);
-      insertAct.run('阳台吹风聊聊天', '泡壶茶或小酌一杯，随意慢聊', 40, now);
+      insertAct.run('客厅投影看电影', '备好片单，吃饱窝在沙发慢慢看', 1, now);
+      insertAct.run('轻松桌游与纸牌', '规则简单，新手也能很快上手', 2, now);
+      insertAct.run('Switch 派对合作', '马力欧派对、胡闹厨房等多人游戏', 3, now);
+      insertAct.run('阳台吹风聊聊天', '泡壶茶或小酌一杯，随意慢聊', 4, now);
     }
 
     const guideCount = db.prepare('SELECT COUNT(*) AS cnt FROM guide_items').get().cnt;
@@ -159,9 +159,9 @@ export function seedDatabase(db) {
         `INSERT INTO guide_items (title, content, copyable, is_enabled, sort_order, created_at, updated_at)
          VALUES (?, ?, ?, 1, ?, ?, ?)`
       );
-      insertGuide.run('停车指引', '小区南门可进地库，临停访客车位在 B1 层 A 区', 0, 10, now, now);
-      insertGuide.run('门禁与楼层', '到达单元楼下后在门禁机输入房号呼叫即可开门', 0, 20, now, now);
-      insertGuide.run('入户小提醒', '门口已备好拖鞋，无需自带酒水，人来就好', 0, 30, now, now);
+      insertGuide.run('停车指引', '小区南门可进地库，临停访客车位在 B1 层 A 区', 0, 1, now, now);
+      insertGuide.run('门禁与楼层', '到达单元楼下后在门禁机输入房号呼叫即可开门', 0, 2, now, now);
+      insertGuide.run('入户小提醒', '门口已备好拖鞋，无需自带酒水，人来就好', 0, 3, now, now);
     }
 
     const gatheringCount = db.prepare('SELECT COUNT(*) AS cnt FROM gatherings').get().cnt;

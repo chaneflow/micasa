@@ -1118,3 +1118,170 @@ test('WeChat openid unique identity isolates duplicate real names and auto-disam
     ctx.cleanup();
   }
 });
+
+test('gathering and drop-in validation rejects non-existent calendar dates and invalid times', async () => {
+  const ctx = setupTestApp();
+  try {
+    const adminLogin = await request(ctx.app)
+      .post('/api/admin/login')
+      .send({ password: 'secret-admin-pass' })
+      .expect(200);
+    const adminToken = adminLogin.body.data.token;
+
+    // 2026-12-98 & 2026-02-30 must be rejected with 400
+    await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '非法日期测试1', eventDate: '2026-12-98', eventTime: '18:30' })
+      .expect(400);
+
+    await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '非法日期测试2', eventDate: '2026-02-30', eventTime: '18:30' })
+      .expect(400);
+
+    // Invalid clock time 25:99 must be rejected with 400
+    await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '非法时间测试', eventDate: '2026-12-20', eventTime: '25:99' })
+      .expect(400);
+
+    // Valid calendar date & empty optional date/time pass
+    await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '合法日期场次', eventDate: '2026-12-20', eventTime: '18:30' })
+      .expect(201);
+
+    await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '待定日期场次', eventDate: '', eventTime: '' })
+      .expect(201);
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test('continuous 1-based ordering: append default, insert/move resequence, and delete gap-closing', async () => {
+  const ctx = setupTestApp();
+  try {
+    const adminLogin = await request(ctx.app)
+      .post('/api/admin/login')
+      .send({ password: 'secret-admin-pass' })
+      .expect(200);
+    const adminToken = adminLogin.body.data.token;
+
+    // 1. Seeded categories & activities start continuously from 1
+    const cats1 = await request(ctx.app)
+      .get('/api/admin/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    assert.deepEqual(
+      cats1.body.data.map((c) => c.sortOrder),
+      [1, 2, 3, 4, 5]
+    );
+
+    const acts1 = await request(ctx.app)
+      .get('/api/admin/activities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    assert.deepEqual(
+      acts1.body.data.map((a) => a.sortOrder),
+      [1, 2, 3, 4]
+    );
+
+    // 2. Append without sortOrder (null) -> becomes 5; insert at 2 -> shifts others down
+    const appendAct = await request(ctx.app)
+      .post('/api/admin/activities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '末尾活动', sortOrder: null })
+      .expect(201);
+    assert.equal(appendAct.body.data.sortOrder, 5);
+
+    const insertAct = await request(ctx.app)
+      .post('/api/admin/activities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '插队活动', sortOrder: 2 })
+      .expect(201);
+    assert.equal(insertAct.body.data.sortOrder, 2);
+
+    const actsAfterInsert = await request(ctx.app)
+      .get('/api/admin/activities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    assert.deepEqual(
+      actsAfterInsert.body.data.map((a) => a.sortOrder),
+      [1, 2, 3, 4, 5, 6]
+    );
+    assert.equal(actsAfterInsert.body.data[1].title, '插队活动');
+    assert.equal(actsAfterInsert.body.data[5].title, '末尾活动');
+
+    // 3. Delete #2 -> remaining items close the gap back to 1..5
+    await request(ctx.app)
+      .delete(`/api/admin/activities/${insertAct.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const actsAfterDel = await request(ctx.app)
+      .get('/api/admin/activities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    assert.deepEqual(
+      actsAfterDel.body.data.map((a) => a.sortOrder),
+      [1, 2, 3, 4, 5]
+    );
+    assert.equal(actsAfterDel.body.data[4].title, '末尾活动');
+
+    // 4. Move #5 to #2 -> updates cleanly
+    await request(ctx.app)
+      .put(`/api/admin/activities/${appendAct.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '末尾活动', description: '', isEnabled: true, sortOrder: 2 })
+      .expect(200);
+
+    const actsAfterMove = await request(ctx.app)
+      .get('/api/admin/activities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    assert.deepEqual(
+      actsAfterMove.body.data.map((a) => a.sortOrder),
+      [1, 2, 3, 4, 5]
+    );
+    assert.equal(actsAfterMove.body.data[1].title, '末尾活动');
+
+    // 5. Dishes ordered 1..N per category, move between categories renumbers both
+    const hotCatId = cats1.body.data[0].id;
+    const coldCatId = cats1.body.data[1].id;
+    const dishAdd = await request(ctx.app)
+      .post('/api/admin/dishes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ categoryId: hotCatId, name: '新热菜', sortOrder: null })
+      .expect(201);
+    assert.equal(dishAdd.body.data.sortOrder, 4);
+
+    const dishMove = await request(ctx.app)
+      .put(`/api/admin/dishes/${dishAdd.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ categoryId: coldCatId, name: '新热菜转凉菜', sortOrder: null })
+      .expect(200);
+    assert.equal(dishMove.body.data.sortOrder, 2);
+
+    const allDishes = await request(ctx.app)
+      .get('/api/admin/dishes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const hotOrders = allDishes.body.data
+      .filter((d) => d.categoryId === hotCatId)
+      .map((d) => d.sortOrder);
+    const coldOrders = allDishes.body.data
+      .filter((d) => d.categoryId === coldCatId)
+      .map((d) => d.sortOrder);
+    assert.deepEqual(hotOrders, [1, 2, 3]);
+    assert.deepEqual(coldOrders, [1, 2]);
+  } finally {
+    ctx.cleanup();
+  }
+});

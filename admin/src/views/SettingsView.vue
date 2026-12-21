@@ -128,14 +128,14 @@
                   <n-space align="center" wrap>
                     <n-input v-model:value="st.key" size="small" style="width: 110px" placeholder="英文 key" />
                     <n-input v-model:value="st.label" size="small" style="width: 180px" placeholder="展示文案" />
-                    <n-input-number v-model:value="st.sortOrder" size="small" :min="0" style="width: 80px" />
+                    <n-input-number v-model:value="st.sortOrder" size="small" :min="1" placeholder="顺序" style="width: 84px" />
                     <n-checkbox v-model:checked="st.autoLockMenu">自动锁菜</n-checkbox>
                     <n-button
                       size="tiny"
                       quaternary
                       type="error"
                       :disabled="dictionaries.kitchenStages.length <= 1"
-                      @click="dictionaries.kitchenStages.splice(idx, 1)"
+                      @click="removeKitchenStage(idx)"
                     >
                       删除
                     </n-button>
@@ -519,6 +519,13 @@ function addKitchenStage() {
     label: '新阶段',
     sortOrder: nextOrder,
     autoLockMenu: false,
+  });
+}
+
+function removeKitchenStage(idx) {
+  dictionaries.value.kitchenStages.splice(idx, 1);
+  dictionaries.value.kitchenStages.forEach((st, i) => {
+    st.sortOrder = i + 1;
   });
 }
 

@@ -40,7 +40,7 @@
           <n-select
             v-model:value="sortBy"
             :options="[
-              { label: '按分类与排序权重', value: 'default' },
+              { label: '按分类与显示顺序', value: 'default' },
               { label: '按累计登场场次降序', value: 'totalGatheringCount' },
             ]"
             style="width: 180px"
@@ -64,7 +64,7 @@
         :columns="dishColumns"
         :data="filteredDishes"
         :bordered="false"
-        :scroll-x="960"
+        :scroll-x="1020"
       />
     </n-card>
 
@@ -153,15 +153,16 @@
             />
           </n-form-item>
 
-          <n-grid cols="3" :x-gap="12">
+          <n-grid cols="2" :x-gap="12">
             <n-grid-item>
-              <n-form-item label="永久登场校准基数">
-                <n-input-number v-model:value="dishForm.baseGatheringCount" :min="0" style="width: 100%" />
-              </n-form-item>
-            </n-grid-item>
-            <n-grid-item>
-              <n-form-item label="排序权重">
-                <n-input-number v-model:value="dishForm.sortOrder" :min="0" style="width: 100%" />
+              <n-form-item label="显示顺序（类内）">
+                <n-input-number
+                  v-model:value="dishForm.sortOrder"
+                  :min="1"
+                  clearable
+                  placeholder="留空默认排在该分类最后"
+                  style="width: 100%"
+                />
               </n-form-item>
             </n-grid-item>
             <n-grid-item>
@@ -171,10 +172,35 @@
             </n-grid-item>
           </n-grid>
 
-          <div v-if="editingDish" style="font-size: 12px; color: var(--c-ink-2)">
-            永久登场场次公式：基数 {{ dishForm.baseGatheringCount }} + 数据库有效场次
-            {{ editingDish.dbGatheringCount }} = 展示总场次
-            <strong>{{ dishForm.baseGatheringCount + editingDish.dbGatheringCount }} 场</strong>
+          <div style="font-size: 12px; color: var(--c-ink-2); margin-bottom: 14px">
+            当前所属分类内从 1 开始连续排列；留空自动排最后，删除后下方序号自动递补。
+          </div>
+
+          <div class="dish-stats-box">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px">
+              上桌次数统计（独立记录，与显示顺序无关）
+            </div>
+            <div v-if="editingDish" style="font-size: 12px; color: var(--c-ink-2); margin-bottom: 8px">
+              系统自动统计：<strong>{{ editingDish.dbGatheringCount }} 场</strong>（每次聚会有客人赴约并点选即记 1 场），对外累计展示
+              <strong>{{ (dishForm.baseGatheringCount || 0) + editingDish.dbGatheringCount }} 场</strong>。
+            </div>
+            <div v-else style="font-size: 12px; color: var(--c-ink-2); margin-bottom: 8px">
+              新建后，每当聚会中有客人赴约并点选此菜，系统都会自动累计 1 场。
+            </div>
+            <n-checkbox v-model:checked="showLegacyCountEdit" size="small">
+              补录使用本系统前做过的历史次数（可选）
+            </n-checkbox>
+            <div v-if="showLegacyCountEdit" style="margin-top: 8px">
+              <n-input-number
+                v-model:value="dishForm.baseGatheringCount"
+                :min="0"
+                size="small"
+                style="width: 180px"
+              />
+              <div style="font-size: 11px; color: var(--c-ink-2); margin-top: 4px">
+                仅用于补录启用系统前做过的次数，或删除旧聚会时保留的计数；默认 0，不影响排序。
+              </div>
+            </div>
           </div>
         </n-form>
 
@@ -188,16 +214,22 @@
     </n-drawer>
 
     <!-- 分类管理弹窗 -->
-    <n-modal v-model:show="catModalOpen" preset="card" title="菜品分类管理" style="max-width: 560px">
+    <n-modal v-model:show="catModalOpen" preset="card" title="菜品分类管理" style="max-width: 580px">
       <n-space style="margin-bottom: 14px">
-        <n-input v-model:value="newCatName" placeholder="新分类名称" style="width: 220px" />
-        <n-input-number v-model:value="newCatSort" :min="0" placeholder="排序" style="width: 100px" />
+        <n-input v-model:value="newCatName" placeholder="新分类名称" style="width: 200px" />
+        <n-input-number
+          v-model:value="newCatSort"
+          :min="1"
+          clearable
+          placeholder="顺序（留空排最后）"
+          style="width: 165px"
+        />
         <n-button type="primary" @click="addCategory">添加分类</n-button>
       </n-space>
 
       <div v-for="c in categories" :key="c.id" class="cat-row">
         <n-input v-model:value="c.name" size="small" style="width: 180px" />
-        <n-input-number v-model:value="c.sortOrder" size="small" :min="0" style="width: 90px" />
+        <n-input-number v-model:value="c.sortOrder" size="small" :min="1" placeholder="顺序" style="width: 84px" />
         <span style="font-size: 12px; color: var(--c-ink-2); flex: 1">{{ c.dishCount }} 道菜</span>
         <n-button size="tiny" secondary @click="updateCategory(c)">保存</n-button>
         <n-button size="tiny" quaternary type="error" @click="confirmDeleteCategory(c)">删除</n-button>
@@ -211,11 +243,12 @@
  * 菜品与分类全量管理视图
  * 支持分类删前迁移、菜品批量上下架、双尺寸 WebP 上传、vote/portion 双模式及永久场次基数校准。
  */
-import { ref, computed, h, onMounted } from 'vue';
+import { ref, computed, watch, h, onMounted } from 'vue';
 import {
   NSpace,
   NButton,
   NCard,
+  NCheckbox,
   NSelect,
   NDataTable,
   NDrawer,
@@ -274,6 +307,7 @@ const editingDish = ref(null);
 const savingDish = ref(false);
 const uploading = ref(false);
 const dishInputRef = ref(null);
+const showLegacyCountEdit = ref(false);
 
 const dishForm = ref({
   categoryId: null,
@@ -287,12 +321,12 @@ const dishForm = ref({
   spicyLevel: '不辣',
   baseGatheringCount: 0,
   isAvailable: true,
-  sortOrder: 0,
+  sortOrder: null,
 });
 
 const catModalOpen = ref(false);
 const newCatName = ref('');
-const newCatSort = ref(10);
+const newCatSort = ref(null);
 
 const categoryOptions = computed(() =>
   categories.value.map((c) => ({ label: c.name, value: c.id }))
@@ -301,8 +335,30 @@ const categoryFilterOptions = computed(() => categoryOptions.value);
 const spicyOptions = computed(() => spicyDict.value.map((s) => ({ label: s, value: s })));
 const tagOptions = computed(() => tagDict.value.map((t) => ({ label: t, value: t })));
 
+const CATEGORY_TONE_COUNT = 10;
+
+function getCategoryToneClass(categoryId) {
+  const idx = categories.value.findIndex((c) => c.id === categoryId);
+  const toneIndex = idx >= 0 ? idx % CATEGORY_TONE_COUNT : Number(categoryId || 0) % CATEGORY_TONE_COUNT;
+  return `mi-cat-${toneIndex}`;
+}
+
 const dishColumns = [
   { type: 'selection' },
+  {
+    title: '类内顺序',
+    key: 'sortOrder',
+    width: 145,
+    render: (row) =>
+      h('div', { style: 'display:flex;align-items:center;gap:8px;white-space:nowrap' }, [
+        h(
+          'span',
+          { style: 'font-weight:600;font-variant-numeric:tabular-nums;min-width:18px' },
+          row.sortOrder
+        ),
+        h('span', { class: ['mi-pill', getCategoryToneClass(row.categoryId)] }, row.categoryName),
+      ]),
+  },
   {
     title: '菜品',
     key: 'name',
@@ -335,16 +391,18 @@ const dishColumns = [
     render: (row) => row.ingredientsHint || '-',
   },
   {
-    title: '永久登场场次',
+    title: '累计上桌次数',
     key: 'totalGatheringCount',
-    width: 170,
+    width: 185,
     render: (row) =>
       h('div', [
         h('span', { class: 'mi-pill mi-pill-malt' }, `累计 ${row.totalGatheringCount} 场`),
         h(
           'div',
           { style: 'font-size:11px;color:var(--c-ink-2);margin-top:2px' },
-          `基数 ${row.baseGatheringCount} + 实录 ${row.dbGatheringCount}`
+          row.baseGatheringCount > 0
+            ? `系统统计 ${row.dbGatheringCount} 场 + 补录 ${row.baseGatheringCount} 场`
+            : `系统自动统计 ${row.dbGatheringCount} 场`
         ),
       ]),
   },
@@ -395,6 +453,7 @@ async function loadDicts() {
 
 function openDishDrawer(row) {
   editingDish.value = row;
+  showLegacyCountEdit.value = Boolean(row && row.baseGatheringCount > 0);
   if (row) {
     dishForm.value = {
       categoryId: row.categoryId,
@@ -408,7 +467,7 @@ function openDishDrawer(row) {
       spicyLevel: row.spicyLevel || '不辣',
       baseGatheringCount: row.baseGatheringCount || 0,
       isAvailable: row.isAvailable,
-      sortOrder: row.sortOrder || 0,
+      sortOrder: row.sortOrder || null,
     };
   } else {
     dishForm.value = {
@@ -423,11 +482,23 @@ function openDishDrawer(row) {
       spicyLevel: '不辣',
       baseGatheringCount: 0,
       isAvailable: true,
-      sortOrder: 10,
+      sortOrder: null,
     };
   }
   dishDrawerOpen.value = true;
 }
+
+watch(
+  () => dishForm.value.categoryId,
+  (nextCatId) => {
+    if (!dishDrawerOpen.value || !editingDish.value) return;
+    if (nextCatId !== editingDish.value.categoryId) {
+      dishForm.value.sortOrder = null;
+    } else {
+      dishForm.value.sortOrder = editingDish.value.sortOrder || null;
+    }
+  }
+);
 
 function clearDishImg() {
   dishForm.value.thumbUrl = '';
@@ -459,11 +530,16 @@ async function saveDish() {
   }
   savingDish.value = true;
   try {
+    const payload = {
+      ...dishForm.value,
+      baseGatheringCount: dishForm.value.baseGatheringCount ?? 0,
+      sortOrder: dishForm.value.sortOrder ?? null,
+    };
     if (editingDish.value) {
-      await adminApi.updateDish(editingDish.value.id, dishForm.value);
+      await adminApi.updateDish(editingDish.value.id, payload);
       message.success('菜品已更新');
     } else {
-      await adminApi.createDish(dishForm.value);
+      await adminApi.createDish(payload);
       message.success('菜品已新增');
     }
     dishDrawerOpen.value = false;
@@ -496,14 +572,15 @@ async function batchAvailability(isAvailable) {
 
 async function addCategory() {
   if (!newCatName.value.trim()) return;
-  await adminApi.createCategory({ name: newCatName.value.trim(), sortOrder: newCatSort.value || 0 });
+  await adminApi.createCategory({ name: newCatName.value.trim(), sortOrder: newCatSort.value ?? null });
   newCatName.value = '';
+  newCatSort.value = null;
   message.success('分类已添加');
   await loadCategories();
 }
 
 async function updateCategory(c) {
-  await adminApi.updateCategory(c.id, { name: c.name, sortOrder: c.sortOrder });
+  await adminApi.updateCategory(c.id, { name: c.name, sortOrder: c.sortOrder ?? null });
   message.success('分类已保存');
   await Promise.all([loadCategories(), loadDishes()]);
 }
@@ -552,5 +629,10 @@ onMounted(async () => {
 }
 .cat-row:last-child {
   border-bottom: none;
+}
+.dish-stats-box {
+  border-top: 1px solid var(--c-line);
+  padding-top: 12px;
+  margin-top: 4px;
 }
 </style>

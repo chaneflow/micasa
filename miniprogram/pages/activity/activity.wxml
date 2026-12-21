@@ -80,9 +80,7 @@
       <view wx:if="{{controls.activityShowEta}}" class="section-block">
         <view class="section-head">
           <text class="t-h3">{{uiCopy.etaLabel || '预计什么时候到'}}</text>
-          <picker mode="time" value="{{customTime}}" bindchange="onTimeChange">
-            <text class="time-pick-link">选具体时间 ›</text>
-          </picker>
+          <view class="time-pick-link" bindtap="openTimePicker">选具体时间 ›</view>
         </view>
         <view class="chip-wrap">
           <view
@@ -168,6 +166,16 @@
       </button>
     </view>
   </view>
+
+  <!-- 大字号具体时间选择抽屉 -->
+  <time-picker-sheet
+    show="{{showTimePicker}}"
+    title="选择预计到达时间"
+    value="{{customTime}}"
+    isNight="{{isNight}}"
+    bind:close="closeTimePicker"
+    bind:confirm="onTimeChange"
+  />
 
   <!-- 已为你留座 确认底部抽屉 -->
   <view wx:if="{{showConfirmSheet}}" class="sheet-mask">

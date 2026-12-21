@@ -25,6 +25,7 @@ Page({
     partySize: 1,
     eta: '准点到达',
     customTime: '18:30',
+    showTimePicker: false,
     selectedActMap: {},
     selectedDietaryMap: {},
     dietaryNote: '',
@@ -154,10 +155,20 @@ Page({
     this.setData({ eta: val });
   },
 
+  openTimePicker() {
+    this.setData({ showTimePicker: true });
+  },
+
+  closeTimePicker() {
+    this.setData({ showTimePicker: false });
+  },
+
   onTimeChange(e) {
+    const val = (e.detail && e.detail.value) || '18:30';
     this.setData({
-      customTime: e.detail.value,
-      eta: `预计 ${e.detail.value} 到`,
+      showTimePicker: false,
+      customTime: val,
+      eta: `预计 ${val} 到`,
     });
   },
 
