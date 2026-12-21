@@ -29,6 +29,7 @@ Component({
     hours: HOURS,
     minutes: MINUTES,
     pickerVal: [18, 30],
+    selectedVal: [18, 30],
     previewText: '18:30',
   },
 
@@ -38,19 +39,25 @@ Component({
         const indices = parseTimeIndices(val);
         this.setData({
           pickerVal: indices,
+          selectedVal: indices,
           previewText: `${HOURS[indices[0]]}:${MINUTES[indices[1]]}`,
+        });
+        wx.nextTick(() => {
+          this.setData({ pickerVal: indices });
         });
       }
     },
   },
 
   methods: {
+    noop() {},
+
     onChange(e) {
       const vals = (e.detail && e.detail.value) || [18, 30];
       const h = vals[0] || 0;
       const m = vals[1] || 0;
       this.setData({
-        pickerVal: [h, m],
+        selectedVal: [h, m],
         previewText: `${HOURS[h]}:${MINUTES[m]}`,
       });
     },
@@ -60,7 +67,7 @@ Component({
     },
 
     onConfirm() {
-      const [h, m] = this.data.pickerVal;
+      const [h, m] = this.data.selectedVal;
       const formatted = `${HOURS[h]}:${MINUTES[m]}`;
       this.triggerEvent('confirm', { value: formatted });
     },

@@ -342,23 +342,24 @@
 }
 
 .step-btn {
-  width: 56rpx;
-  height: 56rpx;
+  width: 64rpx;
+  height: 64rpx;
   border-radius: 50%;
   border: 2rpx solid var(--c-line);
   color: var(--c-ink);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32rpx;
+  font-size: 34rpx;
+  font-weight: 600;
   line-height: 1;
   box-sizing: border-box;
 }
 
 .step-btn.is-plus {
-  border-color: var(--c-mist-fill);
-  background-color: var(--c-mist-tint);
-  color: var(--c-mist-text);
+  border-color: var(--c-primary-fill);
+  background-color: transparent;
+  color: var(--c-primary-text);
 }
 
 .step-num {

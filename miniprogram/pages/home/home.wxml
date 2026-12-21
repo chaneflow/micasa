@@ -1,6 +1,7 @@
 <page-meta
   background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
   background-text-style="{{isNight ? 'light' : 'dark'}}"
+  page-style="{{showTimePicker ? 'overflow: hidden;' : ''}}"
 />
 <view class="page-root {{isNight ? 'theme-night' : ''}}">
   <nav-bar

@@ -1,18 +1,18 @@
-<view wx:if="{{show}}" class="tp-mask" bindtap="onCancel">
-  <view class="tp-panel" catchtap="true">
-    <view class="tp-header">
+<view wx:if="{{show}}" class="tp-root">
+  <view class="tp-backdrop" bindtap="onCancel" catchtouchmove="noop"></view>
+  <view class="tp-panel">
+    <view class="tp-header" catchtouchmove="noop">
       <view class="tp-action-btn tp-cancel" bindtap="onCancel">取消</view>
       <view class="tp-title">{{title}}</view>
       <view class="tp-action-btn tp-confirm" bindtap="onConfirm">确定</view>
     </view>
 
-    <view class="tp-preview">{{previewText}}</view>
+    <view class="tp-preview" catchtouchmove="noop">{{previewText}}</view>
 
     <picker-view
       class="tp-wheel"
       value="{{pickerVal}}"
-      immediate-change="{{true}}"
-      indicator-style="height: 96rpx; border-top: 1px solid rgba(168, 100, 75, 0.28); border-bottom: 1px solid rgba(168, 100, 75, 0.28);"
+      indicator-style="height: 48px; border-top: 1px solid rgba(168, 100, 75, 0.28); border-bottom: 1px solid rgba(168, 100, 75, 0.28);"
       mask-style="{{isNight ? 'background-image: linear-gradient(180deg, rgba(40,36,33,0.92), rgba(40,36,33,0.25)), linear-gradient(0deg, rgba(40,36,33,0.92), rgba(40,36,33,0.25));' : 'background-image: linear-gradient(180deg, rgba(253,251,247,0.92), rgba(253,251,247,0.25)), linear-gradient(0deg, rgba(253,251,247,0.92), rgba(253,251,247,0.25));'}}"
       bindchange="onChange"
     >
@@ -20,14 +20,14 @@
         <view
           wx:for="{{hours}}"
           wx:key="*this"
-          class="tp-item {{pickerVal[0] === index ? 'is-selected' : ''}}"
+          class="tp-item {{selectedVal[0] === index ? 'is-selected' : ''}}"
         >{{item}} 时</view>
       </picker-view-column>
       <picker-view-column>
         <view
           wx:for="{{minutes}}"
           wx:key="*this"
-          class="tp-item {{pickerVal[1] === index ? 'is-selected' : ''}}"
+          class="tp-item {{selectedVal[1] === index ? 'is-selected' : ''}}"
         >{{item}} 分</view>
       </picker-view-column>
     </picker-view>

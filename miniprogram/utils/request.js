@@ -76,6 +76,7 @@ function request(options) {
         reject(err);
       },
       fail(err) {
+        console.error('[MiCasa request fail]', options.method || 'GET', `${API_BASE_URL}${options.url}`, err);
         const error = new Error('网络连接失败，请稍后重试');
         error.raw = err;
         if (!options.silent) {

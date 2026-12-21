@@ -70,13 +70,14 @@
 }
 
 .act-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20rpx;
+  align-items: stretch;
 }
 
 .act-card {
-  width: calc(50% - 10rpx);
+  min-width: 0;
   background-color: var(--c-card);
   border: 2rpx solid var(--c-line);
   border-radius: var(--radius-md);
@@ -84,8 +85,13 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   min-height: 176rpx;
+}
+
+.act-grid .act-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  min-height: 144rpx;
 }
 
 .act-card.is-selected {
@@ -97,6 +103,7 @@
   font-size: 28rpx;
   font-weight: 600;
   color: var(--c-ink);
+  word-break: break-word;
 }
 
 .act-card.is-selected .act-card-title {
@@ -108,12 +115,14 @@
   color: var(--c-ink-2);
   margin-top: 8rpx;
   line-height: 1.4;
+  word-break: break-word;
 }
 
 .act-card-count {
   font-size: 22rpx;
   color: var(--c-ink-3);
-  margin-top: 16rpx;
+  margin-top: auto;
+  padding-top: 16rpx;
 }
 
 .row-card {

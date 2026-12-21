@@ -211,6 +211,7 @@ App({
         },
         fail: (err) => {
           this._loginPromise = null;
+          console.error('[MiCasa wx.login fail]', err);
           wx.showToast({ title: '微信登录拉起失败，请重试', icon: 'none' });
           reject(err);
         },

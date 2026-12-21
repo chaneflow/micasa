@@ -192,10 +192,16 @@ page {
   width: 100%;
 }
 
-/* 按钮体系 */
+/* 按钮体系（显式覆盖微信 style:v2 button 默认 184px 宽度，避免长文案被截断） */
+button.btn-primary,
 .btn-primary {
-  height: 96rpx;
-  line-height: 96rpx;
+  width: 100%;
+  box-sizing: border-box;
+  margin-left: 0;
+  margin-right: 0;
+  min-height: 96rpx;
+  height: auto;
+  line-height: 1.35;
   border-radius: var(--radius-pill);
   background-color: var(--c-primary-fill);
   color: var(--c-on-primary);
@@ -203,7 +209,10 @@ page {
   font-weight: 600;
   text-align: center;
   border: none;
-  padding: 0 40rpx;
+  padding: 24rpx 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
 
@@ -219,9 +228,15 @@ page {
   opacity: 0.92;
 }
 
+button.btn-secondary,
 .btn-secondary {
-  height: 88rpx;
-  line-height: 86rpx;
+  width: 100%;
+  box-sizing: border-box;
+  margin-left: 0;
+  margin-right: 0;
+  min-height: 88rpx;
+  height: auto;
+  line-height: 1.35;
   border-radius: var(--radius-pill);
   background-color: var(--c-card);
   color: var(--c-ink);
@@ -229,7 +244,10 @@ page {
   font-size: 28rpx;
   font-weight: 500;
   text-align: center;
-  padding: 0 36rpx;
+  padding: 20rpx 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn-ghost {
@@ -243,16 +261,26 @@ page {
   padding: 0 24rpx;
 }
 
+button.btn-danger,
 .btn-danger {
-  height: 88rpx;
-  line-height: 88rpx;
+  width: 100%;
+  box-sizing: border-box;
+  margin-left: 0;
+  margin-right: 0;
+  min-height: 88rpx;
+  height: auto;
+  line-height: 1.35;
   border-radius: var(--radius-pill);
   background-color: var(--c-rose-tint);
   color: var(--c-rose-text);
   font-size: 28rpx;
   font-weight: 500;
   text-align: center;
-  padding: 0 36rpx;
+  border: none;
+  padding: 20rpx 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 语义标签 */
