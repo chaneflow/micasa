@@ -57,3 +57,37 @@ export async function streamBackupZip(db, uploadsDir, res) {
     throw err;
   }
 }
+
+/**
+ * 在线生成本地轻量数据库快照（存于 data/backups/）并自动清理超出的历史快照
+ * 适用于场次归档或周期定时备份，不阻塞业务请求。
+ */
+export async function createLocalBackupSnapshot(db, backupsDir, { keep = 5, tag = 'auto' } = {}) {
+  if (!backupsDir) return null;
+  fs.mkdirSync(backupsDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const safeTag = String(tag || 'auto').replace(/[^a-zA-Z0-9_-]/g, '');
+  const fileName = `micasa-${safeTag}-${stamp}.db`;
+  const targetPath = path.join(backupsDir, fileName);
+
+  await db.backup(targetPath);
+
+  const files = fs
+    .readdirSync(backupsDir, { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith('.db'))
+    .map((e) => {
+      const fullPath = path.join(backupsDir, e.name);
+      return { name: e.name, fullPath, mtimeMs: fs.statSync(fullPath).mtimeMs };
+    })
+    .sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+  for (const old of files.slice(Math.max(1, keep))) {
+    try {
+      fs.unlinkSync(old.fullPath);
+    } catch {
+      // ignore
+    }
+  }
+
+  return { fileName, targetPath, retainedCount: Math.min(files.length, Math.max(1, keep)) };
+}

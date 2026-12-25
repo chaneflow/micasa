@@ -3,8 +3,14 @@
  * 区分待登记临时访客（pending_guest，未写库）、正式客人（guest）、主人（host）与管理员（admin），
  * 并在服务端强制拦截未完成实名登记及已被拉黑封禁的微信号。
  */
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { HttpError } from './errorHandler.js';
+
+/** 生成管理员密码短指纹，使修改 ADMIN_PASSWORD 后旧后台 JWT 即时失效且不波及来客凭证 */
+function computePasswordFingerprint(password) {
+  return crypto.createHash('sha256').update(String(password || '')).digest('hex').slice(0, 16);
+}
 
 /** 签发未登记新客短效临时凭证（30 分钟，仅携带 openid，未写入 users 表） */
 export function signPendingGuestToken(config, openid) {
@@ -16,9 +22,13 @@ export function signGuestToken(config, userId) {
   return jwt.sign({ sub: userId, role: 'guest' }, config.jwtSecret, { expiresIn: '30d' });
 }
 
-/** 签发管理后台 JWT（有效期 7 天） */
+/** 签发管理后台 JWT（有效期 7 天，绑定当前 ADMIN_PASSWORD 指纹） */
 export function signAdminToken(config) {
-  return jwt.sign({ role: 'admin' }, config.jwtSecret, { expiresIn: '7d' });
+  return jwt.sign(
+    { role: 'admin', pwv: computePasswordFingerprint(config.adminPassword) },
+    config.jwtSecret,
+    { expiresIn: '7d' }
+  );
 }
 
 /** 从 Authorization 请求头提取 Bearer Token */
@@ -145,7 +155,7 @@ export function requireGatheringAccess(db) {
   };
 }
 
-/** 校验管理员 JWT */
+/** 校验管理员 JWT（同步核验密码指纹，防止轮换 ADMIN_PASSWORD 后旧 Token 继续可用） */
 export function requireAdminAuth(config) {
   return (req, _res, next) => {
     const token = extractBearer(req);
@@ -154,8 +164,13 @@ export function requireAdminAuth(config) {
     }
     try {
       const payload = jwt.verify(token, config.jwtSecret);
-      if (payload.role !== 'admin') {
+      if (payload.role !== 'admin' || typeof payload.pwv !== 'string') {
         return next(new HttpError(401, 4012, '管理员凭证无效'));
+      }
+      const expected = Buffer.from(computePasswordFingerprint(config.adminPassword));
+      const actual = Buffer.from(payload.pwv);
+      if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+        return next(new HttpError(401, 4012, '管理员密码已变更，请重新登录'));
       }
       req.admin = payload;
       next();

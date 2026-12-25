@@ -187,12 +187,15 @@ export function getDishesWithStats(db, { gatheringId = null, includeUnavailable 
   });
 }
 
-/** 查询单条回执及其菜品明细（附带每道菜当前供应状态与缩略图） */
-export function getOrderWithItems(db, orderRow) {
-  if (!orderRow) return null;
-  const items = db
+/** 批量查询多条回执的菜品明细，消除墙面与工作台的 1+N 查询 */
+function getOrderItemsMap(db, orderIds) {
+  const map = new Map();
+  if (!orderIds || orderIds.length === 0) return map;
+  const placeholders = orderIds.map(() => '?').join(',');
+  const rows = db
     .prepare(
       `SELECT
+        oi.order_id,
         oi.id,
         oi.dish_id,
         oi.dish_name_snapshot,
@@ -202,11 +205,14 @@ export function getOrderWithItems(db, orderRow) {
         d.thumb_url AS current_thumb_url
        FROM order_items oi
        LEFT JOIN dishes d ON d.id = oi.dish_id
-       WHERE oi.order_id = ?
+       WHERE oi.order_id IN (${placeholders})
        ORDER BY oi.id ASC`
     )
-    .all(orderRow.id)
-    .map((item) => ({
+    .all(...orderIds);
+
+  for (const item of rows) {
+    if (!map.has(item.order_id)) map.set(item.order_id, []);
+    map.get(item.order_id).push({
       id: item.id,
       dishId: item.dish_id,
       dishName: item.dish_name_snapshot,
@@ -214,8 +220,13 @@ export function getOrderWithItems(db, orderRow) {
       quantity: item.quantity,
       isAvailable: item.dish_id ? item.current_is_available === 1 : false,
       thumbUrl: item.current_thumb_url || '',
-    }));
+    });
+  }
+  return map;
+}
 
+/** 组装回执对象与菜品明细 */
+function formatOrderRow(orderRow, items = []) {
   return {
     id: orderRow.id,
     gatheringId: orderRow.gathering_id,
@@ -234,6 +245,13 @@ export function getOrderWithItems(db, orderRow) {
     createdAt: orderRow.created_at,
     updatedAt: orderRow.updated_at,
   };
+}
+
+/** 查询单条回执及其菜品明细（附带每道菜当前供应状态与缩略图） */
+export function getOrderWithItems(db, orderRow) {
+  if (!orderRow) return null;
+  const itemsMap = getOrderItemsMap(db, [orderRow.id]);
+  return formatOrderRow(orderRow, itemsMap.get(orderRow.id) || []);
 }
 
 /**
@@ -442,8 +460,10 @@ export function buildWallData(db, gatheringId, currentUserId = null) {
 
   let goingPeopleTotal = 0;
 
+  const itemsMap = getOrderItemsMap(db, orderRows.map((r) => r.id));
+
   for (const row of orderRows) {
-    const detailed = getOrderWithItems(db, row);
+    const detailed = formatOrderRow(row, itemsMap.get(row.id) || []);
     const card = {
       ...detailed,
       userName: resolveDisplayName(row),
@@ -552,8 +572,10 @@ export function buildDashboardData(db, gathering, jwtSecret) {
   let maybeGroupCount = 0;
   let declinedGroupCount = 0;
 
+  const itemsMap = getOrderItemsMap(db, orderRows.map((r) => r.id));
+
   const orders = orderRows.map((row) => {
-    const detailed = getOrderWithItems(db, row);
+    const detailed = formatOrderRow(row, itemsMap.get(row.id) || []);
     const full = {
       ...detailed,
       userName: resolveDisplayName(row),

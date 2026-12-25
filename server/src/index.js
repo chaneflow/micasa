@@ -5,10 +5,23 @@
 import { loadConfig } from './config.js';
 import { createDatabase } from './db/index.js';
 import { createApp } from './app.js';
+import { createLocalBackupSnapshot } from './services/backup.js';
 
 const config = loadConfig();
 const db = createDatabase(config.dbPath);
 const app = createApp({ config, db });
+
+// 周期自动生成本地 SQLite 热备快照（每周一次，保留最近 5 份，unref 避免阻断优雅停机）
+const WEEKLY_BACKUP_MS = 7 * 24 * 60 * 60 * 1000;
+const backupTimer =
+  config.nodeEnv === 'production' && !db.memory
+    ? setInterval(() => {
+        createLocalBackupSnapshot(db, config.backupsDir, { keep: 5, tag: 'weekly' }).catch((err) => {
+          console.warn('[backup] weekly snapshot failed:', err.message);
+        });
+      }, WEEKLY_BACKUP_MS)
+    : null;
+if (backupTimer) backupTimer.unref();
 
 const server = app.listen(config.port, () => {
   console.log(`[micasa] server listening on http://0.0.0.0:${config.port} (${config.nodeEnv})`);
@@ -17,6 +30,7 @@ const server = app.listen(config.port, () => {
 /** 优雅关闭 HTTP 服务、刷盘 WAL 日志并释放 SQLite 句柄 */
 function shutdown(signal) {
   console.log(`[micasa] received ${signal}, closing gracefully...`);
+  if (backupTimer) clearInterval(backupTimer);
   server.close(() => {
     try {
       db.pragma('wal_checkpoint(TRUNCATE)');

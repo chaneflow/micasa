@@ -123,9 +123,15 @@ export const gatheringStatusSchema = z.object({
   kitchenStatus: z.string().trim().min(1).max(32).optional(),
 });
 
-export const checkedStateSchema = z.object({
-  checkedState: z.record(z.string(), z.boolean()),
-});
+export const checkedStateSchema = z.union([
+  z.object({
+    key: z.string().trim().min(1).max(120),
+    checked: z.boolean(),
+  }),
+  z.object({
+    checkedState: z.record(z.string(), z.boolean()),
+  }),
+]);
 
 const optionalSortOrderSchema = z.preprocess(
   (v) => (v === '' ? null : v),

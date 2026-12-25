@@ -2,6 +2,7 @@
  * 小程序端聚会浏览与门禁路由
  * 包含：欢迎首页（含 inviteToken 自动授权与场次覆盖合并）、口令校验、双栏菜单、预设活动与今晚的餐桌。
  */
+import crypto from 'node:crypto';
 import { nowIso, getAllSettings, parseJsonSafe } from '../../db/index.js';
 import { mergeModuleConfig } from '../../schemas/settings.js';
 import { verifyInviteCodeSchema } from '../../schemas/requests.js';
@@ -22,6 +23,19 @@ import {
   computeWxTag,
 } from '../../services/queries.js';
 import { getLatestDropInForUser } from '../../services/dropIns.js';
+
+/** 返回带弱 ETag 的动态 JSON 响应，内容未变更时直接回 304 节省家宽上行 */
+function sendJsonWithEtag(req, res, data, hashTarget = data) {
+  const hashSource = hashTarget === data ? null : JSON.stringify(hashTarget);
+  const body = JSON.stringify({ code: 0, data });
+  const etag = `W/"${crypto.createHash('sha1').update(hashSource || body).digest('hex').slice(0, 16)}"`;
+  res.setHeader('Cache-Control', 'private, no-cache');
+  res.setHeader('ETag', etag);
+  if (req.headers['if-none-match'] === etag) {
+    return res.status(304).end();
+  }
+  return res.type('application/json').send(body);
+}
 
 export function registerMiniGatheringRoutes(router, { db, config, authGuest, checkGathering }) {
   // 手动输入口令防爆破限流（按用户 + 场次隔离，仅输错口令计次，输对清零，不连累同 Wi-Fi 其他朋友）
@@ -137,17 +151,15 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
 
     if (!gathering) {
       const extras = buildHomeExtras();
-      return res.json({
-        code: 0,
-        data: {
-          user: formatUser(req.user),
-          gathering: null,
-          requiresInviteCode: false,
-          ...extras,
-          uiCopy: settings.ui_copy,
-          moduleConfig: settings.module_config,
-          dictionaries: settings.dictionaries,
-        },
+      return sendJsonWithEtag(req, res, {
+        user: formatUser(req.user),
+        gathering: null,
+        requiresInviteCode: false,
+        dropInSubscribeTemplateId: config.wxDropInTmplId || '',
+        ...extras,
+        uiCopy: settings.ui_copy,
+        moduleConfig: settings.module_config,
+        dictionaries: settings.dictionaries,
       });
     }
 
@@ -190,26 +202,24 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
 
     // 未通过口令授权时严格脱敏：仅下发日期、时间与「私密聚会」占位，阻断真实标题、封面、公告、名单与到家指南泄漏
     if (!hasAccess) {
-      return res.json({
-        code: 0,
-        data: {
-          user: formatUser(req.user),
-          requiresInviteCode: true,
-          gathering: {
-            id: gathering.id,
-            issueNo: '',
-            title: '私密聚会',
-            coverUrl: '',
-            eventDate: gathering.event_date || '',
-            eventTime: gathering.event_time || '',
-            status: gathering.status,
-            hasInviteCode: true,
-          },
-          ...extras,
-          uiCopy: settings.ui_copy,
-          moduleConfig: effectiveModuleConfig,
-          dictionaries: settings.dictionaries,
+      return sendJsonWithEtag(req, res, {
+        user: formatUser(req.user),
+        requiresInviteCode: true,
+        dropInSubscribeTemplateId: config.wxDropInTmplId || '',
+        gathering: {
+          id: gathering.id,
+          issueNo: '',
+          title: '私密聚会',
+          coverUrl: '',
+          eventDate: gathering.event_date || '',
+          eventTime: gathering.event_time || '',
+          status: gathering.status,
+          hasInviteCode: true,
         },
+        ...extras,
+        uiCopy: settings.ui_copy,
+        moduleConfig: effectiveModuleConfig,
+        dictionaries: settings.dictionaries,
       });
     }
 
@@ -267,26 +277,25 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
       }
     }
 
-    res.json({
-      code: 0,
-      data: {
-        user: formatUser(req.user),
-        requiresInviteCode: false,
-        gathering: formatGathering(gathering, {
-          includeInviteCode: isHost,
-          includeInviteToken: isHost,
-          jwtSecret: config.jwtSecret,
-        }),
-        confirmedGuests,
-        confirmedPeopleTotal,
-        myOrder,
-        guideItems,
-        locationGuide,
-        ...extras,
-        uiCopy: settings.ui_copy,
-        moduleConfig: effectiveModuleConfig,
-        dictionaries: settings.dictionaries,
-      },
+    // 已通过口令/授权的来客也可拿到 HMAC inviteToken 用于代转发微信卡片（明文口令仍仅限主人）
+    sendJsonWithEtag(req, res, {
+      user: formatUser(req.user),
+      requiresInviteCode: false,
+      dropInSubscribeTemplateId: config.wxDropInTmplId || '',
+      gathering: formatGathering(gathering, {
+        includeInviteCode: isHost,
+        includeInviteToken: true,
+        jwtSecret: config.jwtSecret,
+      }),
+      confirmedGuests,
+      confirmedPeopleTotal,
+      myOrder,
+      guideItems,
+      locationGuide,
+      ...extras,
+      uiCopy: settings.ui_copy,
+      moduleConfig: effectiveModuleConfig,
+      dictionaries: settings.dictionaries,
     });
   });
 
@@ -389,15 +398,21 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
     });
   });
 
-  // 今晚的餐桌：全员汇总统计、菜品热度横条与嘉宾心愿卡片流
+  // 今晚的餐桌：全员汇总统计、菜品热度横条与嘉宾心愿卡片流（弱 ETag 忽略 syncedAt）
   router.get('/gatherings/:id/wall', authGuest, checkGathering, (req, res) => {
+    const formattedGathering = formatGathering(req.gathering);
     const wall = buildWallData(db, req.gathering.id, req.user.id);
-    res.json({
-      code: 0,
-      data: {
-        gathering: formatGathering(req.gathering),
-        ...wall,
-      },
-    });
+    const payload = {
+      gathering: formattedGathering,
+      ...wall,
+    };
+    const hashTarget = {
+      gathering: formattedGathering,
+      dishBars: wall.dishBars,
+      goingCards: wall.goingCards,
+      maybeCards: wall.maybeCards,
+      declinedCards: wall.declinedCards,
+    };
+    sendJsonWithEtag(req, res, payload, hashTarget);
   });
 }

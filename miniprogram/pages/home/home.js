@@ -88,6 +88,8 @@ Page({
   _pollTimer: null,
   _isFetching: false,
   _lastDigest: '',
+  _lastShareDigest: '',
+  _dropInSubscribeTemplateId: '',
   _dismissedInviteGatheringId: null,
 
   onLoad(options) {
@@ -198,7 +200,8 @@ Page({
     if (qs.length) url += `?${qs.join('&')}`;
 
     try {
-      const data = await request({ url, silent });
+      const data = await request({ url, silent, useEtag: true });
+      this._dropInSubscribeTemplateId = data.dropInSubscribeTemplateId || '';
       const digest = JSON.stringify(data);
       // 静默轮询若核心内容无任何变化，跳过 setData 避免页面重绘抖动
       if (silent && digest === this._lastDigest && !this.data.loading) {
@@ -330,11 +333,24 @@ Page({
 
       syncPageTabBar(this, 0);
 
-      if (gathering && !data.requiresInviteCode && !silent) {
+      if (gathering && !data.requiresInviteCode) {
         const coverFull = gathering.coverUrl ? resolveAssetUrl(gathering.coverUrl) : '';
-        drawInviteShareImage(this, '#shareCanvas', gathering, coverFull).then((imgPath) => {
-          if (imgPath) this.setData({ shareImagePath: imgPath });
+        const shareDigest = JSON.stringify({
+          id: gathering.id,
+          issueNo: gathering.issueNo,
+          title: gathering.title,
+          eventDate: gathering.eventDate,
+          eventTime: gathering.eventTime,
+          coverFull,
         });
+        if (shareDigest !== this._lastShareDigest || !this.data.shareImagePath) {
+          drawInviteShareImage(this, '#shareCanvas', gathering, coverFull).then((imgPath) => {
+            if (imgPath) {
+              this._lastShareDigest = shareDigest;
+              this.setData({ shareImagePath: imgPath });
+            }
+          });
+        }
       }
     } catch (e) {
       this.setData({
@@ -482,12 +498,20 @@ Page({
     this.setData({ 'dropInForm.partySize': next });
   },
 
-  /** 提交临时起意申请（仅建待审单并通知主人，等待主人审批） */
+  /** 提交临时起意申请（若服务端配置了订阅模板 ID 则顺带申请一次性审批结果通知） */
   async submitDropInRequest() {
     const f = this.data.dropInForm;
     if (!f.desiredDate) {
       wx.showToast({ title: '请选择期望来访日期', icon: 'none' });
       return;
+    }
+    if (this._dropInSubscribeTemplateId && wx.requestSubscribeMessage) {
+      await new Promise((resolve) => {
+        wx.requestSubscribeMessage({
+          tmplIds: [this._dropInSubscribeTemplateId],
+          complete: resolve,
+        });
+      });
     }
     this.setData({ submittingDropIn: true });
     try {

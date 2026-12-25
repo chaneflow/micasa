@@ -43,7 +43,7 @@ npm install
 npm run dev
 ```
 
-生产构建（构建至 `admin/dist/` 后，直接访问 `http://127.0.0.1:3000/admin/`）：
+生产构建（构建至 `admin/dist/` 后，直接访问 `http://127.0.0.1:7002/admin/`）：
 
 ```bash
 cd admin
@@ -53,7 +53,7 @@ npm run build
 ### 4. 微信开发者工具联调
 
 1. 用微信开发者工具直接打开 `miniprogram/` 目录，并在项目设置中填入你的小程序 `AppID`（或在本地开启「不校验合法域名」）。
-2. 检查 `miniprogram/utils/config.js` 中的 `API_BASE_URL`（本地联调为 `http://127.0.0.1:3000`，上线前改为飞牛 NAS HTTPS 域名）。
+2. 检查 `miniprogram/utils/config.js` 中的 `API_BASE_URL`（本地联调为 `http://127.0.0.1:7002`，上线前改为飞牛 NAS HTTPS 域名）。
 
 ## 飞牛 NAS Docker 部署
 
@@ -64,6 +64,6 @@ npm run build
 docker compose up -d --build
 ```
 
-3. 在飞牛 NAS 反向代理中将外部 HTTPS 域名转发至容器 `3000` 端口。
+3. 在飞牛 NAS 反向代理（如 Lucky）中将外部 HTTPS 域名转发至宿主机 `17002` 端口（映射至容器 `7002` 端口）。
 4. 在微信公众平台（`mp.weixin.qq.com`）将该 HTTPS 域名（含非 443 端口）同时加入 `request合法域名` 与 `downloadFile合法域名`。
 5. 管理后台地址：`https://<你的域名>/admin/`；健康检查探针：`GET /api/health`。

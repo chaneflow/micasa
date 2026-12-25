@@ -78,12 +78,24 @@ export function getOpsStats(db, config, { orphanMinAgeMs = 60_000 } = {}) {
     orders: db.prepare("SELECT COUNT(*) AS c FROM orders WHERE status = 'active'").get().c,
   };
 
+  let backupCount = 0;
+  let backupBytes = 0;
+  if (config.backupsDir && fs.existsSync(config.backupsDir)) {
+    for (const entry of fs.readdirSync(config.backupsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.db')) continue;
+      backupCount += 1;
+      backupBytes += fs.statSync(path.join(config.backupsDir, entry.name)).size;
+    }
+  }
+
   return {
     dbBytes,
     uploadsBytes,
     uploadFileCount: files.length,
     orphanCount,
     orphanBytes,
+    backupCount,
+    backupBytes,
     counts,
   };
 }

@@ -122,7 +122,7 @@ Page({
         return;
       }
 
-      const data = await request({ url: `/api/mini/gatherings/${gid}/wall`, silent });
+      const data = await request({ url: `/api/mini/gatherings/${gid}/wall`, silent, useEtag: true });
       const syncedClock = formatClock(data.summary.syncedAt);
       // 去掉变动的时间戳后比对内容指纹，数据无变更时仅局部刷新时钟，避免整页重绘
       const digest = JSON.stringify({

@@ -4,6 +4,7 @@
  */
 import { nowIso, getSetting, getAllSettings, setSetting, resetUiCopy } from '../../db/index.js';
 import { adminSettingsUpdateSchema } from '../../schemas/requests.js';
+import { webhookConfigSchema } from '../../schemas/settings.js';
 import { HttpError, asyncHandler } from '../../middleware/errorHandler.js';
 import { sendWebhookMessage } from '../../services/webhook.js';
 import { streamBackupZip } from '../../services/backup.js';
@@ -39,7 +40,8 @@ export function registerAdminSettingsRoutes(router, { db, config }) {
     '/settings/test-webhook',
     asyncHandler(async (req, res) => {
       const saved = getSetting(db, 'webhook_config');
-      const targetCfg = req.body?.url ? { ...saved, ...req.body } : saved;
+      const rawTarget = req.body?.url ? { ...saved, ...req.body } : saved;
+      const targetCfg = webhookConfigSchema.parse(rawTarget);
       if (!targetCfg.url) {
         throw new HttpError(400, 4007, '请先填写 Webhook 目标地址');
       }

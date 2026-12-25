@@ -135,3 +135,46 @@ export async function generateWxaCode(config, { gatheringId, inviteToken }) {
   const arrBuf = await resp.arrayBuffer();
   return Buffer.from(arrBuf);
 }
+
+/**
+ * 异步发送临时起意审批结果一次性订阅消息（未配置 WX_DROPIN_TMPL_ID 时静默跳过）
+ * 字段键名按微信通用审核结果模板约定（thing1/time2/phrase3/thing4），发送失败仅记录告警不阻断主流程。
+ */
+export async function sendDropInSubscribeMessage(
+  config,
+  { openid, status, gatheringTitle, desiredDate, desiredTime, hostReply }
+) {
+  if (!config.wxDropInTmplId || !openid || String(openid).startsWith('manual_')) return;
+  if (config.devMockWx && config.nodeEnv !== 'production' && (!config.wxAppId || !config.wxAppSecret)) {
+    return;
+  }
+  const accessToken = await getWechatAccessToken(config);
+  const resultText = status === 'accepted' ? '已同意' : '已婉拒';
+  const titleText = (gatheringTitle || '临时做客申请').slice(0, 20);
+  const dateText = `${desiredDate || ''}${desiredTime ? ` ${desiredTime}` : ''}`.trim().slice(0, 20);
+  const noteText = (hostReply || (status === 'accepted' ? '期待你的到来' : '下次再约')).slice(0, 20);
+
+  const resp = await fetch(
+    `https://api.weixin.qq.com/cgi-bin/message/subscribe/send?access_token=${encodeURIComponent(accessToken)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        touser: openid,
+        template_id: config.wxDropInTmplId,
+        page: 'pages/home/home',
+        data: {
+          thing1: { value: titleText },
+          time2: { value: dateText || '待定' },
+          phrase3: { value: resultText },
+          thing4: { value: noteText },
+        },
+      }),
+      signal: AbortSignal.timeout(8000),
+    }
+  );
+  const data = await resp.json().catch(() => ({}));
+  if (data.errcode && data.errcode !== 0) {
+    console.warn('[wx subscribe] send failed:', data.errcode, data.errmsg);
+  }
+}

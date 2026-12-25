@@ -2,7 +2,24 @@
  * Web 管理后台 API 请求集合
  * 按工作台、聚会、回执、来客、分类、菜品、上传、活动、指南、配置与热备分组封装。
  */
+import { ref } from 'vue';
 import { apiRequest } from './http.js';
+
+/** 共享的待审批临时做客申请数量（驱动侧边栏徽标与工作台同步） */
+export const pendingDropInCount = ref(0);
+
+export function setPendingDropInCount(count) {
+  pendingDropInCount.value = Number(count || 0);
+}
+
+export async function refreshPendingDropInCount() {
+  try {
+    const res = await apiRequest('/api/admin/drop-ins/pending-count', { silent: true });
+    setPendingDropInCount(res?.count || 0);
+  } catch {
+    // 忽略后台角标轮询偶发失败
+  }
+}
 
 export const adminApi = {
   login(password) {
@@ -14,10 +31,15 @@ export const adminApi = {
     return apiRequest(`/api/admin/dashboard${q}`);
   },
 
-  saveCheckedState(gatheringId, checkedState) {
+  saveCheckedState(gatheringId, payload) {
+    // 支持单键增量 { key, checked }（防双人划勾竞态）或兼容全量 { checkedState }
+    const body =
+      payload && typeof payload === 'object' && 'key' in payload
+        ? { key: payload.key, checked: Boolean(payload.checked) }
+        : { checkedState: payload };
     return apiRequest(`/api/admin/gatherings/${gatheringId}/checked-state`, {
       method: 'PATCH',
-      body: { checkedState },
+      body,
     });
   },
 
@@ -182,6 +204,9 @@ export const adminApi = {
   },
 
   // 临时起意做客申请
+  getPendingDropInCount() {
+    return apiRequest('/api/admin/drop-ins/pending-count', { silent: true });
+  },
   listDropIns() {
     return apiRequest('/api/admin/drop-ins');
   },

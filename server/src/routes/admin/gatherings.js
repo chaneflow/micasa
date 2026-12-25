@@ -2,7 +2,7 @@
  * 管理后台聚会工作台与聚会场次管理路由
  * 包含：工作台统计与忌口碰撞、买菜划勾持久化、场次全量 CRUD、复制场次、状态/进度切换、小程序码生成。
  */
-import { nowIso, getSetting } from '../../db/index.js';
+import { nowIso, getSetting, parseJsonSafe } from '../../db/index.js';
 import {
   gatheringWriteSchema,
   gatheringStatusSchema,
@@ -12,8 +12,20 @@ import { HttpError, asyncHandler } from '../../middleware/errorHandler.js';
 import { generateInviteToken } from '../../services/inviteToken.js';
 import { generateWxaCode } from '../../services/wxAuth.js';
 import { safeDeleteUpload } from '../../services/imageProcessor.js';
+import { createLocalBackupSnapshot } from '../../services/backup.js';
 import { formatGathering, buildDashboardData } from '../../services/queries.js';
 import { parsePositiveId } from './helpers.js';
+
+/** 场次归档后异步生成一份本地 DB 快照（保留最近 5 份，不阻塞响应） */
+function triggerArchiveSnapshot(db, config, gatheringId) {
+  if (!config.backupsDir || db.memory) return;
+  createLocalBackupSnapshot(db, config.backupsDir, {
+    keep: 5,
+    tag: `archive-g${gatheringId}`,
+  }).catch((err) => {
+    console.warn('[backup] archive snapshot failed:', err.message);
+  });
+}
 
 export function registerAdminGatheringRoutes(router, { db, config }) {
   // 聚会工作台汇总（支持按 gatheringId 切换任意场次）
@@ -53,20 +65,32 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
     });
   });
 
-  // 持久化手机端买菜/备料划勾状态
+  // 持久化手机端买菜/备料划勾状态（支持单键原子合并防双人并发覆盖，兼容全量对象）
   router.patch('/gatherings/:id/checked-state', (req, res) => {
     const id = parsePositiveId(req.params.id, '场次编号');
-    const gathering = db.prepare('SELECT * FROM gatherings WHERE id = ?').get(id);
-    if (!gathering) throw new HttpError(404, 4040, '聚会场次不存在');
-
     const body = checkedStateSchema.parse(req.body);
-    db.prepare('UPDATE gatherings SET checked_state = ?, updated_at = ? WHERE id = ?').run(
-      JSON.stringify(body.checkedState),
-      nowIso(),
-      id
-    );
 
-    res.json({ code: 0, data: { checkedState: body.checkedState } });
+    const nextState = db.transaction(() => {
+      const gathering = db.prepare('SELECT id, checked_state FROM gatherings WHERE id = ?').get(id);
+      if (!gathering) throw new HttpError(404, 4040, '聚会场次不存在');
+
+      let merged;
+      if ('key' in body) {
+        const current = parseJsonSafe(gathering.checked_state, {});
+        merged = { ...current, [body.key]: body.checked };
+      } else {
+        merged = body.checkedState;
+      }
+
+      db.prepare('UPDATE gatherings SET checked_state = ?, updated_at = ? WHERE id = ?').run(
+        JSON.stringify(merged),
+        nowIso(),
+        id
+      );
+      return merged;
+    })();
+
+    res.json({ code: 0, data: { checkedState: nextState } });
   });
 
   // 聚会场次列表（附带本场赴约人数与组数）
@@ -163,9 +187,15 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
     if (!existing) throw new HttpError(404, 4040, '聚会场次不存在');
 
     const body = gatheringWriteSchema.parse(req.body);
+    const dictionaries = getSetting(db, 'dictionaries');
     const now = nowIso();
     const inviteCodeChanged = body.inviteCode !== existing.invite_code;
     const kitchenChanged = body.kitchenStatus !== existing.kitchen_status;
+    const stage = dictionaries.kitchenStages.find((s) => s.key === body.kitchenStatus);
+    let nextStatus = body.status;
+    if (kitchenChanged && stage?.autoLockMenu && nextStatus === 'active') {
+      nextStatus = 'locked';
+    }
     const oldCoverUrl = existing.cover_url;
 
     const updated = db.transaction(() => {
@@ -188,7 +218,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
         body.inviteCode || '',
         body.kitchenStatus,
         kitchenChanged ? now : existing.kitchen_updated_at,
-        body.status,
+        nextStatus,
         body.isDefault ? 1 : 0,
         body.guideVisibility,
         JSON.stringify(body.moduleOverrides || {}),
@@ -202,6 +232,10 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
 
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(id);
     })();
+
+    if (existing.status !== 'archived' && updated.status === 'archived') {
+      triggerArchiveSnapshot(db, config, id);
+    }
 
     // 旧封面不再被任何场次引用时清理磁盘文件
     if (oldCoverUrl && oldCoverUrl !== updated.cover_url) {
@@ -303,6 +337,10 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
       );
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(id);
     })();
+
+    if (existing.status !== 'archived' && updated.status === 'archived') {
+      triggerArchiveSnapshot(db, config, id);
+    }
 
     res.json({
       code: 0,

@@ -15,13 +15,14 @@ dotenv.config({ path: path.join(repoRoot, '.env') });
 /** 环境变量 Zod 校验规则 */
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  PORT: z.coerce.number().int().min(1).max(65535).default(7002),
   DATA_DIR: z.string().trim().min(1).default(path.join(repoRoot, 'data')),
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(1),
   JWT_SECRET: z.string().trim().min(8).default('dev-micasa-jwt-secret-change-in-production'),
   ADMIN_PASSWORD: z.string().trim().min(4).default('micasa-admin-1234'),
   WX_APPID: z.string().trim().default(''),
   WX_APPSECRET: z.string().trim().default(''),
+  WX_DROPIN_TMPL_ID: z.string().trim().default(''),
   DEV_MOCK_WX: z
     .string()
     .optional()
@@ -41,6 +42,7 @@ export function loadConfig(overrides = {}) {
     ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
     WX_APPID: process.env.WX_APPID,
     WX_APPSECRET: process.env.WX_APPSECRET,
+    WX_DROPIN_TMPL_ID: process.env.WX_DROPIN_TMPL_ID,
     DEV_MOCK_WX: process.env.DEV_MOCK_WX,
     ...overrides,
   };
@@ -71,6 +73,7 @@ export function loadConfig(overrides = {}) {
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
     dataDir,
+    backupsDir: path.join(dataDir, 'backups'),
     dbPath: path.join(dataDir, 'micasa.db'),
     uploadsDir: path.join(dataDir, 'uploads'),
     fontsDir: path.resolve(__dirname, '../assets/fonts'),
@@ -80,6 +83,7 @@ export function loadConfig(overrides = {}) {
     adminPassword: parsed.ADMIN_PASSWORD,
     wxAppId: parsed.WX_APPID,
     wxAppSecret: parsed.WX_APPSECRET,
+    wxDropInTmplId: parsed.WX_DROPIN_TMPL_ID,
     devMockWx: parsed.DEV_MOCK_WX,
   };
 }

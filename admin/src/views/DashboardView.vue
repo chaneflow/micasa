@@ -565,7 +565,7 @@ import {
   useMessage,
   useDialog,
 } from 'naive-ui';
-import { adminApi } from '../api/admin.js';
+import { adminApi, setPendingDropInCount } from '../api/admin.js';
 import { GATHERING_STATUS_LABELS, RSVP_STATUS_LABELS } from '../constants/labels.js';
 
 const message = useMessage();
@@ -764,6 +764,7 @@ async function loadDashboard(silent = false) {
     gatherings.value = res.gatherings || [];
     dash.value = res.dashboard;
     dropIns.value = dropInList || [];
+    setPendingDropInCount(dropIns.value.filter((r) => r.status === 'pending').length);
     if (res.dashboard && !selectedGatheringId.value) {
       selectedGatheringId.value = res.dashboard.gathering.id;
     }
@@ -852,17 +853,34 @@ async function loadAuxData(force = false) {
   auxLoadedAt = Date.now();
 }
 
-/** 整行点击切换单道菜买菜划勾状态并异步持久化（失败时乐观回滚） */
+/** 整行点击切换单道菜买菜划勾状态（单键原子 Patch 防双人买菜并发覆盖，失败回滚） */
 async function toggleDishCheck(item) {
   const nextChecked = !item.checked;
   item.checked = nextChecked;
-  const checkedState = { ...(dash.value.gathering.checkedState || {}), [item.checkKey]: nextChecked };
-  dash.value.gathering.checkedState = checkedState;
+  dash.value.gathering.checkedState = {
+    ...(dash.value.gathering.checkedState || {}),
+    [item.checkKey]: nextChecked,
+  };
   dash.value.metrics.dishCheckedCount = dash.value.dishSummary.filter((d) => d.checked).length;
   try {
-    await adminApi.saveCheckedState(dash.value.gathering.id, checkedState);
+    const res = await adminApi.saveCheckedState(dash.value.gathering.id, {
+      key: item.checkKey,
+      checked: nextChecked,
+    });
+    if (res?.checkedState) {
+      dash.value.gathering.checkedState = res.checkedState;
+      for (const d of dash.value.dishSummary) {
+        d.checked = Boolean(res.checkedState[d.checkKey]);
+      }
+      dash.value.metrics.dishCheckedCount = dash.value.dishSummary.filter((d) => d.checked).length;
+    }
   } catch {
     item.checked = !nextChecked;
+    dash.value.gathering.checkedState = {
+      ...(dash.value.gathering.checkedState || {}),
+      [item.checkKey]: !nextChecked,
+    };
+    dash.value.metrics.dishCheckedCount = dash.value.dishSummary.filter((d) => d.checked).length;
   }
 }
 

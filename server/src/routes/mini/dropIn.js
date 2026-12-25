@@ -8,6 +8,7 @@ import { requireHostAuth } from '../../middleware/auth.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
 import { HttpError } from '../../middleware/errorHandler.js';
 import { dispatchDropInWebhook } from '../../services/webhook.js';
+import { sendDropInSubscribeMessage } from '../../services/wxAuth.js';
 import {
   formatDropIn,
   listAllDropIns,
@@ -124,6 +125,19 @@ export function registerMiniDropInRoutes(router, { db, config, authGuest }) {
     }
     const payload = dropInReviewSchema.parse(req.body);
     const result = reviewDropInTx(db, { id, payload });
+    if (config?.wxDropInTmplId && result?.request) {
+      const userRow = db
+        .prepare('SELECT openid FROM users WHERE id = ?')
+        .get(result.request.userId);
+      sendDropInSubscribeMessage(config, {
+        openid: userRow?.openid,
+        status: result.request.status,
+        gatheringTitle: result.request.gatheringTitle,
+        desiredDate: result.request.desiredDate,
+        desiredTime: result.request.desiredTime,
+        hostReply: result.request.hostReply,
+      }).catch((err) => console.warn('[wx subscribe] host review notify failed:', err.message));
+    }
     res.json({ code: 0, data: result });
   });
 }

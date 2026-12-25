@@ -34,6 +34,7 @@ Page({
   _allUniqueDishes: [],
   _selectedMap: {},
   _oldQtyMap: {},
+  _menuDirty: false,
 
   onLoad(options) {
     const app = getApp();
@@ -55,6 +56,22 @@ Page({
     if (this.data.isNight !== app.globalData.isNight) {
       syncNativeChrome(app.globalData.isNight);
       this.setData({ isNight: app.globalData.isNight });
+    }
+  },
+
+  /** 若改动过选菜且未点下一步直接返回，自动暂存草稿防误触丢失 */
+  onUnload() {
+    if (this._menuDirty && !this.data.isLocked && this.data.gatheringId) {
+      const app = getApp();
+      app.globalData.draftOrder = {
+        gatheringId: this.data.gatheringId,
+        items: Object.values(this._selectedMap).map((it) => ({
+          dishId: it.dishId,
+          dishName: it.name,
+          countMode: it.countMode,
+          quantity: it.quantity,
+        })),
+      };
     }
   },
 
@@ -287,6 +304,7 @@ Page({
       };
     }
 
+    this._menuDirty = true;
     this.applyDishSelectionPatch(dish.id);
   },
 
@@ -323,6 +341,7 @@ Page({
       };
     }
 
+    this._menuDirty = true;
     this.applyDishSelectionPatch(dish.id);
   },
 
@@ -359,17 +378,20 @@ Page({
     if (this.data.isLocked) return;
     const dishId = Number(e.currentTarget.dataset.id);
     delete this._selectedMap[dishId];
+    this._menuDirty = true;
     this.applyDishSelectionPatch(dishId);
   },
 
   clearCart() {
     if (this.data.isLocked) return;
     this._selectedMap = {};
+    this._menuDirty = true;
     this.applyDishSelectionPatch();
   },
 
   goNext() {
     const app = getApp();
+    this._menuDirty = false;
     app.globalData.draftOrder = {
       gatheringId: this.data.gatheringId,
       items: this.data.selectedList.map((it) => ({

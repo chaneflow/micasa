@@ -1285,3 +1285,160 @@ test('continuous 1-based ordering: append default, insert/move resequence, and d
     ctx.cleanup();
   }
 });
+
+test('optimizations: guest inviteToken sharing, atomic checked-state, PUT auto-lock, ETag 304, password rotation, webhook url validation, local snapshot pruning', async () => {
+  const { createLocalBackupSnapshot } = await import('../src/services/backup.js');
+  const ctx = setupTestApp();
+  try {
+    const loginRes = await request(ctx.app)
+      .post('/api/admin/login')
+      .send({ password: 'secret-admin-pass' })
+      .expect(200);
+    const adminToken = loginRes.body.data.token;
+
+    // 1. Create private gathering
+    const gRes = await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: '优化回归家宴',
+        eventDate: '2026-12-28',
+        eventTime: '19:00',
+        inviteCode: 'opt2026',
+        kitchenStatus: 'received',
+        status: 'active',
+        isDefault: true,
+      })
+      .expect(201);
+    const g = gRes.body.data;
+
+    // Register guest and unlock via inviteToken
+    const gLogin = await request(ctx.app)
+      .post('/api/mini/auth/wx-login')
+      .send({ code: 'opt-g1', mockOpenid: 'openid_opt_g1' })
+      .expect(200);
+    const reg = await request(ctx.app)
+      .put('/api/mini/profile')
+      .set('Authorization', `Bearer ${gLogin.body.data.token}`)
+      .send({ realName: '阿杰', gatheringId: g.id, inviteToken: g.inviteToken })
+      .expect(200);
+    const guestToken = reg.body.data.token;
+
+    // 2. Unlocked guest gets inviteToken for re-sharing, but NOT plaintext inviteCode
+    const home1 = await request(ctx.app)
+      .get(`/api/mini/home?gatheringId=${g.id}`)
+      .set('Authorization', `Bearer ${guestToken}`)
+      .expect(200);
+    assert.equal(home1.body.data.gathering.inviteToken, g.inviteToken);
+    assert.equal(home1.body.data.gathering.inviteCode, undefined);
+    const homeEtag = home1.headers.etag;
+    assert.ok(homeEtag);
+
+    // 3. ETag conditional GET returns 304 on /home and /wall
+    await request(ctx.app)
+      .get(`/api/mini/home?gatheringId=${g.id}`)
+      .set('Authorization', `Bearer ${guestToken}`)
+      .set('If-None-Match', homeEtag)
+      .expect(304);
+
+    const wall1 = await request(ctx.app)
+      .get(`/api/mini/gatherings/${g.id}/wall`)
+      .set('Authorization', `Bearer ${guestToken}`)
+      .expect(200);
+    const wallEtag = wall1.headers.etag;
+    assert.ok(wallEtag);
+    await request(ctx.app)
+      .get(`/api/mini/gatherings/${g.id}/wall`)
+      .set('Authorization', `Bearer ${guestToken}`)
+      .set('If-None-Match', wallEtag)
+      .expect(304);
+
+    // 4. Atomic single-key checked-state merge keeps sibling keys intact
+    const chk1 = await request(ctx.app)
+      .patch(`/api/admin/gatherings/${g.id}/checked-state`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ key: 'dish_1', checked: true })
+      .expect(200);
+    const chk2 = await request(ctx.app)
+      .patch(`/api/admin/gatherings/${g.id}/checked-state`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ key: 'dish_2', checked: true })
+      .expect(200);
+    assert.equal(chk1.body.data.checkedState.dish_1, true);
+    assert.equal(chk2.body.data.checkedState.dish_1, true);
+    assert.equal(chk2.body.data.checkedState.dish_2, true);
+
+    // 5. PUT /api/admin/gatherings/:id switching kitchenStatus to shopping auto-locks active -> locked
+    const putLock = await request(ctx.app)
+      .put(`/api/admin/gatherings/${g.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: '优化回归家宴',
+        eventDate: '2026-12-28',
+        eventTime: '19:00',
+        inviteCode: 'opt2026',
+        kitchenStatus: 'shopping',
+        status: 'active',
+        isDefault: true,
+      })
+      .expect(200);
+    assert.equal(putLock.body.data.status, 'locked');
+
+    // 6. Pending drop-in count endpoint reflects new drop-in request
+    const cnt0 = await request(ctx.app)
+      .get('/api/admin/drop-ins/pending-count')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    assert.equal(cnt0.body.data.count, 0);
+    await request(ctx.app)
+      .post('/api/mini/drop-ins')
+      .set('Authorization', `Bearer ${guestToken}`)
+      .send({ desiredDate: '2026-12-29', desiredTime: '19:00', partySize: 2, message: '想来蹭饭' })
+      .expect(201);
+    const cnt1 = await request(ctx.app)
+      .get('/api/admin/drop-ins/pending-count')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    assert.equal(cnt1.body.data.count, 1);
+
+    // 7. Webhook URL validation rejects non-http(s) URLs in settings & test-webhook
+    await request(ctx.app)
+      .put('/api/admin/settings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ webhook_config: { enabled: true, channel: 'custom', url: 'file:///etc/passwd' } })
+      .expect(400);
+    await request(ctx.app)
+      .post('/api/admin/settings/test-webhook')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ url: 'javascript:alert(1)' })
+      .expect(400);
+
+    // 8. Rotating ADMIN_PASSWORD invalidates old admin JWT while preserving guest token
+    const rotatedCfg = loadConfig({
+      NODE_ENV: 'test',
+      DATA_DIR: ctx.config.dataDir,
+      JWT_SECRET: ctx.config.jwtSecret,
+      ADMIN_PASSWORD: 'rotated-new-password',
+      DEV_MOCK_WX: 'true',
+    });
+    const rotatedApp = createApp({ config: rotatedCfg, db: ctx.db });
+    await request(rotatedApp)
+      .get('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(401);
+    await request(rotatedApp)
+      .get(`/api/mini/home?gatheringId=${g.id}`)
+      .set('Authorization', `Bearer ${guestToken}`)
+      .expect(200);
+
+    // 9. Local backup snapshot creates .db file and prunes older files beyond keep
+    const bDir = path.join(ctx.config.dataDir, 'backups');
+    for (let i = 0; i < 4; i++) {
+      await createLocalBackupSnapshot(ctx.db, bDir, { keep: 2, tag: `t${i}` });
+    }
+    const keptFiles = fs.readdirSync(bDir).filter((f) => f.endsWith('.db'));
+    assert.equal(keptFiles.length, 2);
+  } finally {
+    ctx.cleanup();
+  }
+});

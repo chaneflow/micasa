@@ -63,7 +63,7 @@
  * 管理后台主布局壳
  * 桌面端展示固定侧边导航栏，窄屏（< 840px）自动切换为顶部吸顶栏 + 左侧滑出抽屉菜单。
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, h, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NLayout,
@@ -77,6 +77,7 @@ import {
 } from 'naive-ui';
 import { useAdminTheme } from '../theme.js';
 import { setAdminToken } from '../api/http.js';
+import { pendingDropInCount, refreshPendingDropInCount } from '../api/admin.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -85,23 +86,48 @@ const { isNight, toggleTheme } = useAdminTheme();
 const drawerOpen = ref(false);
 const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200);
 const isMobile = computed(() => windowWidth.value < 840);
+let badgeTimer = null;
 
 function onResize() {
   windowWidth.value = window.innerWidth;
 }
 
-onMounted(() => window.addEventListener('resize', onResize));
-onUnmounted(() => window.removeEventListener('resize', onResize));
+onMounted(() => {
+  window.addEventListener('resize', onResize);
+  refreshPendingDropInCount();
+  badgeTimer = setInterval(refreshPendingDropInCount, 30000);
+});
+onUnmounted(() => {
+  window.removeEventListener('resize', onResize);
+  if (badgeTimer) clearInterval(badgeTimer);
+});
 
-const menuOptions = [
-  { label: '聚会工作台', key: 'dashboard' },
+const menuOptions = computed(() => [
+  {
+    label: () =>
+      pendingDropInCount.value > 0
+        ? h(
+            'div',
+            { style: 'display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;' },
+            [
+              h('span', null, '聚会工作台'),
+              h(
+                'span',
+                { class: 'mi-pill mi-pill-primary', style: 'padding:0 6px;font-size:11px;line-height:18px;' },
+                String(pendingDropInCount.value)
+              ),
+            ]
+          )
+        : '聚会工作台',
+    key: 'dashboard',
+  },
   { label: '聚会场次', key: 'gatherings' },
   { label: '菜品与分类', key: 'dishes' },
   { label: '预设活动', key: 'activities' },
   { label: '来客档案', key: 'users' },
   { label: '到家指南', key: 'guide' },
   { label: '前端配置与运维', key: 'settings' },
-];
+]);
 
 const activeKey = computed(() => String(route.name || 'dashboard'));
 

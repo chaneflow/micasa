@@ -259,18 +259,40 @@ function initSchema(db) {
   `);
 }
 
-/** 读取单类系统配置并经 Zod 校验兜底 */
+/** 按数据库实例隔离的 settings 写穿缓存，避免高频轮询重复查询与 Zod 校验 */
+const settingsCache = new WeakMap();
+
+function getDbSettingsCache(db) {
+  let cache = settingsCache.get(db);
+  if (!cache) {
+    cache = new Map();
+    settingsCache.set(db, cache);
+  }
+  return cache;
+}
+
+/** 读取单类系统配置并经 Zod 校验兜底（命中写穿缓存时返回深拷贝防外部误改） */
 export function getSetting(db, key) {
   const schema = SETTINGS_SCHEMAS[key];
   const fallback = DEFAULT_SETTINGS[key];
   if (!schema) {
     throw new Error(`Unknown setting key: ${key}`);
   }
+  const cache = getDbSettingsCache(db);
+  if (cache.has(key)) {
+    return structuredClone(cache.get(key));
+  }
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-  if (!row) return schema.parse(fallback);
-  const parsedJson = parseJsonSafe(row.value, fallback);
-  const result = schema.safeParse(parsedJson);
-  return result.success ? result.data : schema.parse(fallback);
+  let value;
+  if (!row) {
+    value = schema.parse(fallback);
+  } else {
+    const parsedJson = parseJsonSafe(row.value, fallback);
+    const result = schema.safeParse(parsedJson);
+    value = result.success ? result.data : schema.parse(fallback);
+  }
+  cache.set(key, value);
+  return structuredClone(value);
 }
 
 /** 一次性读取全部五类动态配置 */
@@ -284,7 +306,7 @@ export function getAllSettings(db) {
   };
 }
 
-/** 校验并持久化单类动态配置 */
+/** 校验并持久化单类动态配置，同时刷新写穿缓存 */
 export function setSetting(db, key, value) {
   const schema = SETTINGS_SCHEMAS[key];
   if (!schema) {
@@ -297,7 +319,8 @@ export function setSetting(db, key, value) {
      VALUES (?, ?, ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
   ).run(key, JSON.stringify(validated), now);
-  return validated;
+  getDbSettingsCache(db).set(key, validated);
+  return structuredClone(validated);
 }
 
 /** 一键将全站文案恢复为出厂默认文案 */

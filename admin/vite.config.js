@@ -7,9 +7,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://127.0.0.1:3000',
-      '/uploads': 'http://127.0.0.1:3000',
-      '/fonts': 'http://127.0.0.1:3000',
+      '/api': 'http://127.0.0.1:7002',
+      '/uploads': 'http://127.0.0.1:7002',
+      '/fonts': 'http://127.0.0.1:7002',
     },
   },
   build: {

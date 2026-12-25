@@ -291,10 +291,26 @@ export const DEFAULT_WEBHOOK_CONFIG = {
   onDropInRequest: true,
 };
 
+function isValidHttpUrl(val) {
+  if (!val) return true;
+  if (!/^https?:\/\//i.test(val)) return false;
+  try {
+    const u = new URL(val);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export const webhookConfigSchema = z.object({
   enabled: z.boolean().default(false),
   channel: z.enum(['bark', 'feishu', 'wecom', 'custom']).default('custom'),
-  url: z.string().trim().max(500).default(''),
+  url: z
+    .string()
+    .trim()
+    .max(500)
+    .default('')
+    .refine(isValidHttpUrl, { message: 'Webhook 地址须为合法的 http:// 或 https:// URL' }),
   secret: z.string().trim().max(200).default(''),
   onOrderCreate: z.boolean().default(true),
   onOrderUpdate: z.boolean().default(true),

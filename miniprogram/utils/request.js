@@ -6,11 +6,19 @@ const { API_BASE_URL } = require('./config');
 
 const TOKEN_KEY = 'micasa_guest_token';
 
+// 进程内弱 ETag 缓存（仅对显式启用 useEtag 的 GET 轮询接口生效，配合服务端 304 节省家宽上行）
+let etagCache = {};
+
+function clearEtagCache() {
+  etagCache = {};
+}
+
 function getToken() {
   return wx.getStorageSync(TOKEN_KEY) || '';
 }
 
 function setToken(token) {
+  clearEtagCache();
   if (token) {
     wx.setStorageSync(TOKEN_KEY, token);
   } else {
@@ -21,18 +29,30 @@ function setToken(token) {
 function request(options) {
   return new Promise((resolve, reject) => {
     const token = getToken();
+    const method = (options.method || 'GET').toUpperCase();
+    const useEtag = Boolean(options.useEtag && method === 'GET' && !options.skipEtag);
+    const cacheKey = options.url;
+    const cached = useEtag ? etagCache[cacheKey] : null;
+
     const header = Object.assign({ 'Content-Type': 'application/json' }, options.header || {});
     if (token && !options.noAuth) {
       header.Authorization = `Bearer ${token}`;
     }
+    if (cached && cached.etag) {
+      header['If-None-Match'] = cached.etag;
+    }
 
     wx.request({
       url: `${API_BASE_URL}${options.url}`,
-      method: options.method || 'GET',
+      method,
       data: options.data,
       header,
       timeout: options.timeout || 12000,
       success(res) {
+        if (res.statusCode === 304 && cached) {
+          resolve(cached.data);
+          return;
+        }
         const body = res.data || {};
         if (res.statusCode === 401 && !options.noAuth) {
           setToken('');
@@ -53,6 +73,13 @@ function request(options) {
         }
 
         if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
+          if (useEtag) {
+            const respHeaders = res.header || {};
+            const etag = respHeaders.ETag || respHeaders.etag || '';
+            if (etag) {
+              etagCache[cacheKey] = { etag, data: body.data };
+            }
+          }
           resolve(body.data);
           return;
         }
@@ -91,5 +118,6 @@ function request(options) {
 module.exports = {
   getToken,
   setToken,
+  clearEtagCache,
   request,
 };

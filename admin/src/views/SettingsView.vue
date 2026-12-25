@@ -242,6 +242,9 @@
                       磁盘占用：数据库 <strong>{{ formatBytes(opsStats.dbBytes) }}</strong> ·
                       图片目录 <strong>{{ formatBytes(opsStats.uploadsBytes) }}</strong>（共 {{ opsStats.uploadFileCount }} 个文件）
                     </div>
+                    <div>
+                      自动本地快照：<strong>{{ opsStats.backupCount || 0 }}</strong> 份（{{ formatBytes(opsStats.backupBytes || 0) }}，场次归档或每周自动存至 <code>data/backups/</code>，保留最新 5 份）
+                    </div>
                     <div style="margin-bottom: 12px">
                       未引用孤儿图片：<strong>{{ opsStats.orphanCount }}</strong> 个（可释放 {{ formatBytes(opsStats.orphanBytes) }}，60 秒内新上传文件自动跳过）
                     </div>
