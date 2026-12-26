@@ -58,7 +58,7 @@
       </block>
     </view>
 
-    <!-- 外观主题切换（3 套胶片复古色系 + 日/夜宴模式） -->
+    <!-- 外观主题切换（6 套胶片复古色系 + 日/夜宴模式） -->
     <view wx:if="{{controls.profileShowThemeSwitch}}" class="card section-card">
       <view class="t-h3" style="margin-bottom: 18rpx;">{{uiCopy.profileThemeTitle || '胶片色系与外观'}}</view>
 

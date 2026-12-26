@@ -1,0 +1,118 @@
+/* 自动生成自 design/tokens.json，禁止手改。请运行: node scripts/gen-tokens.mjs */
+
+.tabbar-pill {
+  --tb-bg: rgba(255, 254, 251, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.92);
+  --tb-ink: #6B6C66;
+  --tb-active-bg: #E5F0EC;
+  --tb-active-fg: #3B6A5F;
+  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
+}
+
+.tabbar-pill.palette-fuji {
+  --tb-bg: rgba(255, 254, 251, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.92);
+  --tb-ink: #6B6C66;
+  --tb-active-bg: #E5F0EC;
+  --tb-active-fg: #3B6A5F;
+  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
+}
+
+.tabbar-pill.palette-fuji.theme-night {
+  --tb-bg: rgba(34, 39, 38, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.12);
+  --tb-ink: #A6ACA8;
+  --tb-active-bg: #263834;
+  --tb-active-fg: #8AC0B4;
+  --tb-shadow: 0 14rpx 36rpx rgba(0, 0, 0, 0.42);
+}
+
+.tabbar-pill.palette-pro400h {
+  --tb-bg: rgba(255, 255, 255, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.92);
+  --tb-ink: #5F6A74;
+  --tb-active-bg: #E8F0F6;
+  --tb-active-fg: #41637E;
+  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
+}
+
+.tabbar-pill.palette-pro400h.theme-night {
+  --tb-bg: rgba(34, 39, 45, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.12);
+  --tb-ink: #A3B0BC;
+  --tb-active-bg: #263442;
+  --tb-active-fg: #96B7D2;
+  --tb-shadow: 0 14rpx 36rpx rgba(0, 0, 0, 0.42);
+}
+
+.tabbar-pill.palette-kodak {
+  --tb-bg: rgba(255, 253, 249, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.92);
+  --tb-ink: #6E6154;
+  --tb-active-bg: #F7ECDC;
+  --tb-active-fg: #85581A;
+  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
+}
+
+.tabbar-pill.palette-kodak.theme-night {
+  --tb-bg: rgba(38, 34, 30, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.12);
+  --tb-ink: #B0A597;
+  --tb-active-bg: #3C3022;
+  --tb-active-fg: #E6B374;
+  --tb-shadow: 0 14rpx 36rpx rgba(0, 0, 0, 0.42);
+}
+
+.tabbar-pill.palette-portra400 {
+  --tb-bg: rgba(255, 253, 251, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.92);
+  --tb-ink: #6E625D;
+  --tb-active-bg: #F8EBE5;
+  --tb-active-fg: #8C5341;
+  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
+}
+
+.tabbar-pill.palette-portra400.theme-night {
+  --tb-bg: rgba(40, 34, 31, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.12);
+  --tb-ink: #B7A9A2;
+  --tb-active-bg: #3D2C26;
+  --tb-active-fg: #E9B3A0;
+  --tb-shadow: 0 14rpx 36rpx rgba(0, 0, 0, 0.42);
+}
+
+.tabbar-pill.palette-lomo {
+  --tb-bg: rgba(255, 254, 252, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.92);
+  --tb-ink: #67646F;
+  --tb-active-bg: #EEEAF4;
+  --tb-active-fg: #594A78;
+  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
+}
+
+.tabbar-pill.palette-lomo.theme-night {
+  --tb-bg: rgba(36, 34, 43, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.12);
+  --tb-ink: #ABA7B5;
+  --tb-active-bg: #2E2A3B;
+  --tb-active-fg: #B9AAD6;
+  --tb-shadow: 0 14rpx 36rpx rgba(0, 0, 0, 0.42);
+}
+
+.tabbar-pill.palette-vista400 {
+  --tb-bg: rgba(255, 253, 253, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.92);
+  --tb-ink: #6E6064;
+  --tb-active-bg: #F7E8EC;
+  --tb-active-fg: #7D3043;
+  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
+}
+
+.tabbar-pill.palette-vista400.theme-night {
+  --tb-bg: rgba(40, 32, 35, 0.88);
+  --tb-border: rgba(255, 255, 255, 0.12);
+  --tb-ink: #B6A6AB;
+  --tb-active-bg: #3D262D;
+  --tb-active-fg: #E696A9;
+  --tb-shadow: 0 14rpx 36rpx rgba(0, 0, 0, 0.42);
+}

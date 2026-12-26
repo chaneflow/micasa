@@ -1,0 +1,314 @@
+/* 自动生成自 design/tokens.json，禁止手改。请运行: node scripts/gen-tokens.mjs */
+
+:root,
+html.palette-fuji {
+  --c-bg: #F9F7F2;
+  --c-card: #FFFEFB;
+  --c-surface: #F0EDE5;
+  --c-ink: #333531;
+  --c-ink-2: #6B6C66;
+  --c-ink-3: #73726A;
+  --c-line: #E6E2D8;
+  --c-mute: #CFCBC0;
+  --c-primary-fill: #467A6E;
+  --c-primary-text: #3B6A5F;
+  --c-primary-tint: #E5F0EC;
+  --c-sage-fill: #5E7A3E;
+  --c-sage-text: #465F2B;
+  --c-sage-tint: #EEF0DC;
+  --c-malt-fill: #C5863C;
+  --c-malt-text: #8A581E;
+  --c-malt-tint: #F7ECDC;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #A95A48;
+  --c-rose-text: #9A4E3F;
+  --c-rose-tint: #F8EAE6;
+}
+
+html.palette-fuji.theme-night {
+  --c-bg: #181C1B;
+  --c-card: #222726;
+  --c-surface: #2B312F;
+  --c-ink: #ECEAE4;
+  --c-ink-2: #A6ACA8;
+  --c-ink-3: #868F8A;
+  --c-line: #313836;
+  --c-mute: #454D4A;
+  --c-primary-fill: #76ADA1;
+  --c-primary-text: #8AC0B4;
+  --c-primary-tint: #263834;
+  --c-sage-fill: #8FAF66;
+  --c-sage-text: #A5C47C;
+  --c-sage-tint: #2B3420;
+  --c-malt-fill: #DDA25B;
+  --c-malt-text: #E5B273;
+  --c-malt-tint: #3B3022;
+  --c-mist-fill: #82A6C4;
+  --c-mist-text: #94B5D0;
+  --c-mist-tint: #263340;
+  --c-rose-fill: #D98B7A;
+  --c-rose-text: #E29B8C;
+  --c-rose-tint: #3D2B27;
+}
+
+html.palette-pro400h {
+  --c-bg: #F8F8F5;
+  --c-card: #FFFFFF;
+  --c-surface: #EEF0F0;
+  --c-ink: #2E363E;
+  --c-ink-2: #5F6A74;
+  --c-ink-3: #68737D;
+  --c-line: #E2E6EA;
+  --c-mute: #C7CFD6;
+  --c-primary-fill: #527896;
+  --c-primary-text: #41637E;
+  --c-primary-tint: #E8F0F6;
+  --c-sage-fill: #5E7A3E;
+  --c-sage-text: #465F2B;
+  --c-sage-tint: #EEF0DC;
+  --c-malt-fill: #C5863C;
+  --c-malt-text: #8A581E;
+  --c-malt-tint: #F7ECDC;
+  --c-mist-fill: #626B96;
+  --c-mist-text: #4B547D;
+  --c-mist-tint: #ECEEF7;
+  --c-rose-fill: #A95A48;
+  --c-rose-text: #9A4E3F;
+  --c-rose-tint: #F8EAE6;
+}
+
+html.palette-pro400h.theme-night {
+  --c-bg: #181C20;
+  --c-card: #22272D;
+  --c-surface: #2B323A;
+  --c-ink: #EAEFF4;
+  --c-ink-2: #A3B0BC;
+  --c-ink-3: #83909D;
+  --c-line: #313840;
+  --c-mute: #454D4A;
+  --c-primary-fill: #82A6C4;
+  --c-primary-text: #96B7D2;
+  --c-primary-tint: #263442;
+  --c-sage-fill: #8FAF66;
+  --c-sage-text: #A5C47C;
+  --c-sage-tint: #2B3420;
+  --c-malt-fill: #DDA25B;
+  --c-malt-text: #E5B273;
+  --c-malt-tint: #3B3022;
+  --c-mist-fill: #939EC9;
+  --c-mist-text: #A9B2DA;
+  --c-mist-tint: #2A2E40;
+  --c-rose-fill: #D98B7A;
+  --c-rose-text: #E29B8C;
+  --c-rose-tint: #3D2B27;
+}
+
+html.palette-kodak {
+  --c-bg: #FAF7F1;
+  --c-card: #FFFDF9;
+  --c-surface: #F2ECE1;
+  --c-ink: #3B3128;
+  --c-ink-2: #6E6154;
+  --c-ink-3: #7B7064;
+  --c-line: #E7DFD2;
+  --c-mute: #D4C9BA;
+  --c-primary-fill: #9E6828;
+  --c-primary-text: #85581A;
+  --c-primary-tint: #F7ECDC;
+  --c-sage-fill: #5E7A3E;
+  --c-sage-text: #465F2B;
+  --c-sage-tint: #EEF0DC;
+  --c-malt-fill: #B85D32;
+  --c-malt-text: #8F4420;
+  --c-malt-tint: #F6E2D9;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #94405F;
+  --c-rose-text: #83364F;
+  --c-rose-tint: #F6E7EC;
+}
+
+html.palette-kodak.theme-night {
+  --c-bg: #1C1916;
+  --c-card: #26221E;
+  --c-surface: #312B26;
+  --c-ink: #EFE9E0;
+  --c-ink-2: #B0A597;
+  --c-ink-3: #93887D;
+  --c-line: #38322C;
+  --c-mute: #454D4A;
+  --c-primary-fill: #DDA25B;
+  --c-primary-text: #E6B374;
+  --c-primary-tint: #3C3022;
+  --c-sage-fill: #8FAF66;
+  --c-sage-text: #A5C47C;
+  --c-sage-tint: #2B3420;
+  --c-malt-fill: #E0865B;
+  --c-malt-text: #E99C76;
+  --c-malt-tint: #3D2B22;
+  --c-mist-fill: #82A6C4;
+  --c-mist-text: #94B5D0;
+  --c-mist-tint: #263340;
+  --c-rose-fill: #D97C9C;
+  --c-rose-text: #E08FAA;
+  --c-rose-tint: #3B2730;
+}
+
+html.palette-portra400 {
+  --c-bg: #FAF6F3;
+  --c-card: #FFFDFB;
+  --c-surface: #F3EBE6;
+  --c-ink: #3A302C;
+  --c-ink-2: #6E625D;
+  --c-ink-3: #7A6E68;
+  --c-line: #EDE3DD;
+  --c-mute: #D8CBC4;
+  --c-primary-fill: #A0624E;
+  --c-primary-text: #8C5341;
+  --c-primary-tint: #F8EBE5;
+  --c-sage-fill: #5E7A3E;
+  --c-sage-text: #465F2B;
+  --c-sage-tint: #EEF0DC;
+  --c-malt-fill: #94741E;
+  --c-malt-text: #7A5F14;
+  --c-malt-tint: #F5EFDB;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #94405F;
+  --c-rose-text: #83364F;
+  --c-rose-tint: #F6E7EC;
+}
+
+html.palette-portra400.theme-night {
+  --c-bg: #1D1816;
+  --c-card: #28221F;
+  --c-surface: #332B28;
+  --c-ink: #F0E8E4;
+  --c-ink-2: #B7A9A2;
+  --c-ink-3: #958780;
+  --c-line: #3A312D;
+  --c-mute: #4F4440;
+  --c-primary-fill: #E0A28C;
+  --c-primary-text: #E9B3A0;
+  --c-primary-tint: #3D2C26;
+  --c-sage-fill: #8FAF66;
+  --c-sage-text: #A5C47C;
+  --c-sage-tint: #2B3420;
+  --c-malt-fill: #CFA94A;
+  --c-malt-text: #D8B65E;
+  --c-malt-tint: #3A321D;
+  --c-mist-fill: #82A6C4;
+  --c-mist-text: #94B5D0;
+  --c-mist-tint: #263340;
+  --c-rose-fill: #D97C9C;
+  --c-rose-text: #E08FAA;
+  --c-rose-tint: #3B2730;
+}
+
+html.palette-lomo {
+  --c-bg: #F8F7F5;
+  --c-card: #FFFEFC;
+  --c-surface: #EFEDF1;
+  --c-ink: #312F38;
+  --c-ink-2: #67646F;
+  --c-ink-3: #73707B;
+  --c-line: #E6E3EA;
+  --c-mute: #CFCAD6;
+  --c-primary-fill: #6B5B8C;
+  --c-primary-text: #594A78;
+  --c-primary-tint: #EEEAF4;
+  --c-sage-fill: #5E7A3E;
+  --c-sage-text: #465F2B;
+  --c-sage-tint: #EEF0DC;
+  --c-malt-fill: #C5863C;
+  --c-malt-text: #8A581E;
+  --c-malt-tint: #F7ECDC;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #A95A48;
+  --c-rose-text: #9A4E3F;
+  --c-rose-tint: #F8EAE6;
+}
+
+html.palette-lomo.theme-night {
+  --c-bg: #1A1820;
+  --c-card: #24222B;
+  --c-surface: #2E2B36;
+  --c-ink: #ECEAF0;
+  --c-ink-2: #ABA7B5;
+  --c-ink-3: #8D8797;
+  --c-line: #36333F;
+  --c-mute: #4A4655;
+  --c-primary-fill: #A897C9;
+  --c-primary-text: #B9AAD6;
+  --c-primary-tint: #2E2A3B;
+  --c-sage-fill: #8FAF66;
+  --c-sage-text: #A5C47C;
+  --c-sage-tint: #2B3420;
+  --c-malt-fill: #DDA25B;
+  --c-malt-text: #E5B273;
+  --c-malt-tint: #3B3022;
+  --c-mist-fill: #82A6C4;
+  --c-mist-text: #94B5D0;
+  --c-mist-tint: #263340;
+  --c-rose-fill: #D98B7A;
+  --c-rose-text: #E29B8C;
+  --c-rose-tint: #3D2B27;
+}
+
+html.palette-vista400 {
+  --c-bg: #FAF6F7;
+  --c-card: #FFFDFD;
+  --c-surface: #F3EBED;
+  --c-ink: #382F32;
+  --c-ink-2: #6E6064;
+  --c-ink-3: #77686C;
+  --c-line: #EAE0E3;
+  --c-mute: #D6C8CC;
+  --c-primary-fill: #933D52;
+  --c-primary-text: #7D3043;
+  --c-primary-tint: #F7E8EC;
+  --c-sage-fill: #5E7A3E;
+  --c-sage-text: #465F2B;
+  --c-sage-tint: #EEF0DC;
+  --c-malt-fill: #94741E;
+  --c-malt-text: #7A5F14;
+  --c-malt-tint: #F5EFDB;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #B85D32;
+  --c-rose-text: #8F4420;
+  --c-rose-tint: #F6E2D9;
+}
+
+html.palette-vista400.theme-night {
+  --c-bg: #1D1719;
+  --c-card: #282023;
+  --c-surface: #33292D;
+  --c-ink: #F0E9EB;
+  --c-ink-2: #B6A6AB;
+  --c-ink-3: #96868B;
+  --c-line: #3A2F33;
+  --c-mute: #4F4246;
+  --c-primary-fill: #DC8398;
+  --c-primary-text: #E696A9;
+  --c-primary-tint: #3D262D;
+  --c-sage-fill: #8FAF66;
+  --c-sage-text: #A5C47C;
+  --c-sage-tint: #2B3420;
+  --c-malt-fill: #CFA94A;
+  --c-malt-text: #D8B65E;
+  --c-malt-tint: #3A321D;
+  --c-mist-fill: #82A6C4;
+  --c-mist-text: #94B5D0;
+  --c-mist-tint: #263340;
+  --c-rose-fill: #E0865B;
+  --c-rose-text: #E99C76;
+  --c-rose-tint: #3D2B22;
+}

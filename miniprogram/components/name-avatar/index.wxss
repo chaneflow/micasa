@@ -1,3 +1,5 @@
+@import "./tokens.wxss";
+
 .avatar-circle {
   border-radius: 50%;
   display: inline-flex;
@@ -11,30 +13,4 @@
 .avatar-circle.is-stacked {
   border: 4rpx solid rgba(253, 251, 247, 0.92);
   margin-left: -16rpx;
-}
-
-/* 胶片复古五色组（Portra / Kodak 柔和彩色，深色文字白字高对比） */
-.av-c0 {
-  background-color: #598E80;
-  color: #FDFBF7;
-}
-
-.av-c1 {
-  background-color: #D2974D;
-  color: #FDFBF7;
-}
-
-.av-c2 {
-  background-color: #C26D5B;
-  color: #FDFBF7;
-}
-
-.av-c3 {
-  background-color: #6587A3;
-  color: #FDFBF7;
-}
-
-.av-c4 {
-  background-color: #827B9B;
-  color: #FDFBF7;
 }

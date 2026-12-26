@@ -73,6 +73,7 @@
             type="button"
             class="palette-chip"
             :class="{ 'is-active': palette === item.key }"
+            :title="item.fullLabel"
             @click="setPalette(item.key)"
           >
             <span class="palette-dot" :style="{ backgroundColor: item.swatch }"></span>
@@ -216,25 +217,29 @@ function handleLogout() {
   gap: 8px;
 }
 .palette-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .palette-chip {
-  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
   height: 30px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 999px;
   border: 1px solid transparent;
   background-color: var(--c-surface);
   color: var(--c-ink-2);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 160ms ease;
+}
+.palette-chip:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .palette-chip.is-active {
   background-color: var(--c-primary-tint);

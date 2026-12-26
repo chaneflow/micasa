@@ -1,3 +1,5 @@
+@import "./tokens.wxss";
+
 .tabbar-dock {
   position: fixed;
   left: 36rpx;
@@ -8,13 +10,6 @@
 }
 
 .tabbar-pill {
-  --tb-bg: rgba(252, 250, 245, 0.88);
-  --tb-border: rgba(255, 255, 255, 0.92);
-  --tb-ink: #6B6C66;
-  --tb-active-bg: #E5F0EC;
-  --tb-active-fg: #3B6A5F;
-  --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
-
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -26,41 +21,6 @@
   box-shadow: var(--tb-shadow);
   backdrop-filter: blur(24px) saturate(175%);
   -webkit-backdrop-filter: blur(24px) saturate(175%);
-}
-
-.tabbar-pill.palette-kodak {
-  --tb-bg: rgba(253, 250, 244, 0.88);
-  --tb-ink: #6E6154;
-  --tb-active-bg: #F7ECDC;
-  --tb-active-fg: #85581A;
-}
-
-.tabbar-pill.palette-portra {
-  --tb-bg: rgba(251, 252, 252, 0.88);
-  --tb-ink: #5F6A74;
-  --tb-active-bg: #E8F0F6;
-  --tb-active-fg: #41637E;
-}
-
-.tabbar-pill.theme-night {
-  --tb-bg: rgba(34, 39, 38, 0.88);
-  --tb-border: rgba(255, 255, 255, 0.12);
-  --tb-ink: #9AA29E;
-  --tb-active-bg: #263834;
-  --tb-active-fg: #8AC0B4;
-  --tb-shadow: 0 14rpx 36rpx rgba(0, 0, 0, 0.42);
-}
-
-.tabbar-pill.palette-kodak.theme-night {
-  --tb-bg: rgba(38, 34, 30, 0.88);
-  --tb-active-bg: #3C3022;
-  --tb-active-fg: #E6B374;
-}
-
-.tabbar-pill.palette-portra.theme-night {
-  --tb-bg: rgba(34, 39, 45, 0.88);
-  --tb-active-bg: #263442;
-  --tb-active-fg: #96B7D2;
 }
 
 .tab-item {
