@@ -10,7 +10,7 @@
 .tabbar-pill {
   --tb-bg: rgba(252, 250, 245, 0.88);
   --tb-border: rgba(255, 255, 255, 0.92);
-  --tb-ink: #757670;
+  --tb-ink: #6B6C66;
   --tb-active-bg: #E5F0EC;
   --tb-active-fg: #3B6A5F;
   --tb-shadow: 0 14rpx 36rpx rgba(51, 45, 38, 0.12), 0 2rpx 10rpx rgba(51, 45, 38, 0.06);
@@ -30,14 +30,14 @@
 
 .tabbar-pill.palette-kodak {
   --tb-bg: rgba(253, 250, 244, 0.88);
-  --tb-ink: #7E7163;
+  --tb-ink: #6E6154;
   --tb-active-bg: #F7ECDC;
-  --tb-active-fg: #A26A27;
+  --tb-active-fg: #85581A;
 }
 
 .tabbar-pill.palette-portra {
   --tb-bg: rgba(251, 252, 252, 0.88);
-  --tb-ink: #707B85;
+  --tb-ink: #5F6A74;
   --tb-active-bg: #E8F0F6;
   --tb-active-fg: #41637E;
 }

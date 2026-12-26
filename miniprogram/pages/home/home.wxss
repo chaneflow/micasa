@@ -344,8 +344,8 @@ button.hero-cta-pill,
 }
 
 .status-banner.is-maybe {
-  background-color: var(--c-malt-tint);
-  color: var(--c-malt-text);
+  background-color: var(--c-maybe-tint);
+  color: var(--c-maybe-text);
 }
 
 .status-banner-text {

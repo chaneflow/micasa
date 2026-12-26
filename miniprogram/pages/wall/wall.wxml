@@ -138,7 +138,7 @@
           <view wx:for="{{inactiveCards}}" wx:key="id" class="fold-item">
             <view class="fold-item-top">
               <view class="fold-name">{{item.userName}}</view>
-              <view class="tag {{item.rsvpStatus === 'maybe' ? 'tag-malt' : 'tag-outline'}}">{{item.rsvpStatus === 'maybe' ? (uiCopy.rsvpMaybeLabel || '还在确认') : (uiCopy.rsvpDeclinedLabel || '这次来不了')}}</view>
+              <view class="tag {{item.rsvpStatus === 'maybe' ? 'tag-maybe' : 'tag-outline'}}">{{item.rsvpStatus === 'maybe' ? (uiCopy.rsvpMaybeLabel || '还在确认') : (uiCopy.rsvpDeclinedLabel || '这次来不了')}}</view>
             </view>
             <view wx:if="{{item.remark}}" class="t-caption" style="margin-top: 8rpx;">{{item.remark}}</view>
           </view>

@@ -12,23 +12,23 @@ html.palette-fuji {
   --c-card: #FFFFFF;
   --c-surface: #F0EDE5;
   --c-ink: #333531;
-  --c-ink-2: #757670;
-  --c-ink-3: #A6A59D;
+  --c-ink-2: #6B6C66;
+  --c-ink-3: #8A8981;
   --c-line: #E6E2D8;
   --c-mute: #CFCBC0;
   --c-primary-fill: #467A6E;
   --c-primary-text: #3B6A5F;
   --c-primary-tint: #E5F0EC;
-  --c-sage-fill: #598E80;
-  --c-sage-text: #3F6D61;
-  --c-sage-tint: #E6F0EC;
+  --c-sage-fill: #5E7A3E;
+  --c-sage-text: #465F2B;
+  --c-sage-tint: #EAF0E3;
   --c-malt-fill: #C5863C;
-  --c-malt-text: #926024;
+  --c-malt-text: #8A581E;
   --c-malt-tint: #F7ECDC;
   --c-mist-fill: #527896;
   --c-mist-text: #3E607A;
   --c-mist-tint: #E8F0F6;
-  --c-rose-fill: #C26D5B;
+  --c-rose-fill: #A95A48;
   --c-rose-text: #9A4E3F;
   --c-rose-tint: #F8EAE6;
 }
@@ -38,13 +38,16 @@ html.palette-kodak {
   --c-card: #FFFFFF;
   --c-surface: #F2ECE1;
   --c-ink: #3B3128;
-  --c-ink-2: #7E7163;
-  --c-ink-3: #AEA294;
+  --c-ink-2: #6E6154;
+  --c-ink-3: #8D8173;
   --c-line: #E7DFD2;
   --c-mute: #D4C9BA;
-  --c-primary-fill: #C5863C;
-  --c-primary-text: #A26A27;
+  --c-primary-fill: #9E6828;
+  --c-primary-text: #85581A;
   --c-primary-tint: #F7ECDC;
+  --c-malt-fill: #B85D32;
+  --c-malt-text: #8F4420;
+  --c-malt-tint: #F9EAE2;
 }
 
 html.palette-portra {
@@ -52,13 +55,16 @@ html.palette-portra {
   --c-card: #FFFFFF;
   --c-surface: #EEF0F0;
   --c-ink: #2E363E;
-  --c-ink-2: #707B85;
-  --c-ink-3: #A1AAB2;
+  --c-ink-2: #5F6A74;
+  --c-ink-3: #818C96;
   --c-line: #E2E6EA;
   --c-mute: #C7CFD6;
   --c-primary-fill: #527896;
   --c-primary-text: #41637E;
   --c-primary-tint: #E8F0F6;
+  --c-mist-fill: #626B96;
+  --c-mist-text: #4B547D;
+  --c-mist-tint: #ECEEF7;
 }
 
 html.theme-night {
@@ -67,15 +73,15 @@ html.theme-night {
   --c-surface: #2B312F;
   --c-ink: #ECEAE4;
   --c-ink-2: #A6ACA8;
-  --c-ink-3: #6E7672;
+  --c-ink-3: #858E89;
   --c-line: #313836;
   --c-mute: #454D4A;
   --c-primary-fill: #76ADA1;
   --c-primary-text: #8AC0B4;
   --c-primary-tint: #263834;
-  --c-sage-fill: #84B8AA;
-  --c-sage-text: #94C5B8;
-  --c-sage-tint: #263834;
+  --c-sage-fill: #8FAF66;
+  --c-sage-text: #A5C47C;
+  --c-sage-tint: #2B3420;
   --c-malt-fill: #DDA25B;
   --c-malt-text: #E5B273;
   --c-malt-tint: #3B3022;
@@ -93,11 +99,14 @@ html.palette-kodak.theme-night {
   --c-surface: #312B26;
   --c-ink: #EFE9E0;
   --c-ink-2: #B0A597;
-  --c-ink-3: #756B60;
+  --c-ink-3: #8D8276;
   --c-line: #38322C;
   --c-primary-fill: #DDA25B;
   --c-primary-text: #E6B374;
   --c-primary-tint: #3C3022;
+  --c-malt-fill: #E0865B;
+  --c-malt-text: #E99C76;
+  --c-malt-tint: #3D2B22;
 }
 
 html.palette-portra.theme-night {
@@ -106,11 +115,14 @@ html.palette-portra.theme-night {
   --c-surface: #2B323A;
   --c-ink: #EAEFF4;
   --c-ink-2: #A3B0BC;
-  --c-ink-3: #6C7885;
+  --c-ink-3: #83909D;
   --c-line: #313840;
   --c-primary-fill: #82A6C4;
   --c-primary-text: #96B7D2;
   --c-primary-tint: #263442;
+  --c-mist-fill: #939EC9;
+  --c-mist-text: #A9B2DA;
+  --c-mist-tint: #2A2E40;
 }
 
 * {

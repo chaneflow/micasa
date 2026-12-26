@@ -330,7 +330,7 @@
 
       </block>
 
-      <!-- 底部唯一陶土主按钮（常驻）+ 缺席弱链接（受后台 declineLink 开关独立控制） -->
+      <!-- 底部唯一主色按钮（常驻）+ 缺席弱链接（受后台 declineLink 开关独立控制） -->
       <view class="home-cta-area">
         <button
           class="btn-primary"

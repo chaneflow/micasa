@@ -105,13 +105,13 @@
 
               <view wx:if="{{isLocked}}" class="locked-tip">{{uiCopy.menuLockedItemTip || '已开始备菜'}}{{item.selectedQty > 0 ? (' · 已选' + (item.countMode === 'portion' ? item.selectedQty + '份' : '')) : ''}}</view>
 
-              <!-- vote 模式胶片胶囊按钮 -->
+              <!-- vote 模式胶片按钮（未选与按位步进器统一使用圆形「+」） -->
               <view
                 wx:elif="{{item.countMode === 'vote'}}"
                 class="vote-pill {{item.selectedQty > 0 ? 'is-selected' : ''}}"
                 data-dish="{{item}}"
                 bindtap="toggleVote"
-              >{{item.selectedQty > 0 ? '已想吃' : '+ 想吃'}}</view>
+              >{{item.selectedQty > 0 ? '已想吃' : '+'}}</view>
 
               <!-- portion 模式步进器 -->
               <view wx:else class="stepper">

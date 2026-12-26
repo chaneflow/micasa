@@ -20,10 +20,10 @@ const FILM_PALETTES = [
     key: 'kodak',
     label: '柯达金 200',
     desc: '暖阳琥珀',
-    swatch: '#C5863C',
+    swatch: '#9E6828',
     dayBg: '#FAF7F1',
     nightBg: '#1C1916',
-    dayAccent: '#C5863C',
+    dayAccent: '#9E6828',
     nightAccent: '#DDA25B',
   },
   {

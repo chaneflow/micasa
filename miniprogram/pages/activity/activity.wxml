@@ -155,7 +155,7 @@
       />
     </view>
 
-    <!-- 唯一陶土主按钮 -->
+    <!-- 唯一主色按钮 -->
     <view class="submit-box">
       <button
         class="btn-primary"

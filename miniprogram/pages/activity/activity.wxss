@@ -51,9 +51,9 @@
 }
 
 .rsvp-btn.is-maybe {
-  background-color: var(--c-malt-tint);
-  border-color: var(--c-malt-fill);
-  color: var(--c-malt-text);
+  background-color: var(--c-maybe-tint);
+  border-color: var(--c-maybe-fill);
+  color: var(--c-maybe-text);
   font-weight: 600;
 }
 

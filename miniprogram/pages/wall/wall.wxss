@@ -123,6 +123,24 @@
   background-color: var(--c-mist-fill);
 }
 
+/* 富士色系下合餐热度条用暖琥珀点缀，增添餐桌食欲感 */
+.page-root.palette-fuji .bar-dish-stat.is-primary {
+  color: var(--c-malt-text);
+}
+
+.page-root.palette-fuji .bar-fill.is-primary {
+  background-color: var(--c-malt-fill);
+}
+
+/* 海风色系下按位饮品条改用暖琥珀，与胶片蓝主色拉开色相 */
+.page-root.palette-portra .bar-dish-stat.is-mist {
+  color: var(--c-malt-text);
+}
+
+.page-root.palette-portra .bar-fill.is-mist {
+  background-color: var(--c-malt-fill);
+}
+
 .section-head-line {
   margin-bottom: 24rpx;
 }
