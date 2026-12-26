@@ -10,6 +10,9 @@ const { getRsvpLabel } = require('../../utils/format');
 Page({
   data: {
     isNight: false,
+    palette: 'fuji',
+    themeClass: 'palette-fuji',
+    pageBgColor: '#F9F7F2',
     loading: true,
     submitting: false,
     gatheringId: null,
@@ -51,13 +54,16 @@ Page({
     this.setData({
       gatheringId: gid,
       isNight: app.globalData.isNight,
+      palette: app.globalData.palette,
+      themeClass: app.globalData.themeClass,
+      pageBgColor: app.globalData.pageBgColor,
       uiCopy: app.globalData.uiCopy,
       controls: (app.globalData.moduleConfig && app.globalData.moduleConfig.controls) || {},
       etaOptions: dict.etaOptions || [],
       dietaryOptions: dict.dietaryTags || [],
       presetRsvp,
     });
-    syncNativeChrome(app.globalData.isNight);
+    syncNativeChrome(app.globalData.isNight, app.globalData.palette);
     if (gid) {
       this.loadInitialData(gid, presetRsvp);
     }
@@ -65,9 +71,14 @@ Page({
 
   onShow() {
     const app = getApp();
-    if (this.data.isNight !== app.globalData.isNight) {
-      syncNativeChrome(app.globalData.isNight);
-      this.setData({ isNight: app.globalData.isNight });
+    if (this.data.isNight !== app.globalData.isNight || this.data.palette !== app.globalData.palette) {
+      syncNativeChrome(app.globalData.isNight, app.globalData.palette);
+      this.setData({
+        isNight: app.globalData.isNight,
+        palette: app.globalData.palette,
+        themeClass: app.globalData.themeClass,
+        pageBgColor: app.globalData.pageBgColor,
+      });
     }
   },
 

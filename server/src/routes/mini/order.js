@@ -5,7 +5,7 @@
 import { nowIso } from '../../db/index.js';
 import { upsertOrderSchema } from '../../schemas/requests.js';
 import { HttpError } from '../../middleware/errorHandler.js';
-import { getOrderWithItems, upsertOrderTx } from '../../services/queries.js';
+import { getOrderWithItems, upsertOrderTx, archiveExpiredGatherings } from '../../services/queries.js';
 import { dispatchOrderWebhook } from '../../services/webhook.js';
 
 export function registerMiniOrderRoutes(router, { db, authGuest, checkGathering }) {
@@ -85,6 +85,7 @@ export function registerMiniOrderRoutes(router, { db, authGuest, checkGathering 
 
   // 查询本人在已归档聚会中的往期做客记录（只读）
   router.get('/orders/history', authGuest, (req, res) => {
+    archiveExpiredGatherings(db);
     const rows = db
       .prepare(
         `SELECT o.*, g.issue_no, g.title AS gathering_title, g.event_date, g.event_time, g.cover_url

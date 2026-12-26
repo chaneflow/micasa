@@ -1,8 +1,8 @@
 <page-meta
-  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-color="{{pageBgColor}}"
   background-text-style="{{isNight ? 'light' : 'dark'}}"
 />
-<view class="page-root {{isNight ? 'theme-night' : ''}}">
+<view class="page-root {{themeClass}}">
   <nav-bar overline="WELCOME" />
   <privacy-popup />
 

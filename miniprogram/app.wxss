@@ -1,44 +1,51 @@
 page {
-  --c-bg: #F5F0E8;
-  --c-card: #FDFBF7;
-  --c-ink: #3B3431;
-  --c-ink-2: #75695F;
-  --c-ink-3: #B8AEA5;
-  --c-line: #E8E0D5;
-  --c-mute: #D3CBC1;
-  --c-on-primary: #FFFFFF;
+  /* 默认胶片色系：富士经典负片（Fuji Classic Neg） */
+  --c-bg: #F9F7F2;
+  --c-card: #FFFFFF;
+  --c-surface: #F0EDE5;
+  --c-ink: #333531;
+  --c-ink-2: #757670;
+  --c-ink-3: #A6A59D;
+  --c-line: rgba(51, 53, 49, 0.09);
+  --c-mute: #CFCBC0;
+  --c-on-primary: #FDFBF7;
 
-  --c-primary-fill: #A8644B;
-  --c-primary-text: #8F5440;
-  --c-primary-tint: #F3E9E2;
-  --c-sage-fill: #7F8F72;
-  --c-sage-text: #5A6B50;
-  --c-sage-tint: #EEEEE7;
-  --c-malt-fill: #C9A46C;
-  --c-malt-text: #85642F;
-  --c-malt-tint: #F7F1E6;
-  --c-mist-fill: #7D8C9C;
-  --c-mist-text: #56677A;
-  --c-mist-tint: #EEEEEC;
-  --c-rose-fill: #B98579;
-  --c-rose-text: #93564A;
-  --c-rose-tint: #F5EDE8;
+  --c-primary-fill: #467A6E;
+  --c-primary-text: #3B6A5F;
+  --c-primary-tint: #E5F0EC;
+  --c-primary-tint-2: #CEE2DB;
+  --c-hero-bg: linear-gradient(150deg, #437368 0%, #639386 54%, #95B8AC 100%);
+  --c-hero-scrim: linear-gradient(180deg, rgba(35, 48, 44, 0.24) 0%, rgba(35, 48, 44, 0.05) 38%, rgba(32, 46, 42, 0.72) 100%);
 
-  --radius-lg: 32rpx;
-  --radius-md: 24rpx;
-  --radius-input: 20rpx;
-  --radius-tag: 12rpx;
+  --c-sage-fill: #598E80;
+  --c-sage-text: #3F6D61;
+  --c-sage-tint: #E6F0EC;
+  --c-malt-fill: #C5863C;
+  --c-malt-text: #926024;
+  --c-malt-tint: #F7ECDC;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #C26D5B;
+  --c-rose-text: #9A4E3F;
+  --c-rose-tint: #F8EAE6;
+
+  --radius-xl: 56rpx;
+  --radius-lg: 44rpx;
+  --radius-md: 32rpx;
+  --radius-input: 24rpx;
+  --radius-tag: 999rpx;
   --radius-pill: 999rpx;
-  --space-page: 40rpx;
-  --space-section: 64rpx;
+  --space-page: 36rpx;
+  --space-section: 56rpx;
   --space-item: 24rpx;
-  --shadow-card: 0 8rpx 32rpx rgba(59, 52, 49, 0.06);
-  --shadow-sheet: 0 -8rpx 40rpx rgba(59, 52, 49, 0.08);
+  --shadow-card: 0 10rpx 36rpx rgba(51, 45, 38, 0.05);
+  --shadow-sheet: 0 -10rpx 44rpx rgba(42, 38, 33, 0.10);
 
-  --font-sans: "PingFang SC", -apple-system, "Helvetica Neue", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", "Helvetica Neue", sans-serif;
   --font-serif: MiSerif, Georgia, serif;
   --dur-fast: 120ms;
-  --dur-base: 200ms;
+  --dur-base: 220ms;
   --dur-slow: 320ms;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --ease-in-out: cubic-bezier(.4, 0, .2, 1);
@@ -47,37 +54,42 @@ page {
   color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: 30rpx;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .page-root {
-  --c-bg: #F5F0E8;
-  --c-card: #FDFBF7;
-  --c-ink: #3B3431;
-  --c-ink-2: #75695F;
-  --c-ink-3: #B8AEA5;
-  --c-line: #E8E0D5;
-  --c-mute: #D3CBC1;
-  --c-on-primary: #FFFFFF;
+  --c-bg: #F9F7F2;
+  --c-card: #FFFFFF;
+  --c-surface: #F0EDE5;
+  --c-ink: #333531;
+  --c-ink-2: #757670;
+  --c-ink-3: #A6A59D;
+  --c-line: rgba(51, 53, 49, 0.09);
+  --c-mute: #CFCBC0;
+  --c-on-primary: #FDFBF7;
 
-  --c-primary-fill: #A8644B;
-  --c-primary-text: #8F5440;
-  --c-primary-tint: #F3E9E2;
-  --c-sage-fill: #7F8F72;
-  --c-sage-text: #5A6B50;
-  --c-sage-tint: #EEEEE7;
-  --c-malt-fill: #C9A46C;
-  --c-malt-text: #85642F;
-  --c-malt-tint: #F7F1E6;
-  --c-mist-fill: #7D8C9C;
-  --c-mist-text: #56677A;
-  --c-mist-tint: #EEEEEC;
-  --c-rose-fill: #B98579;
-  --c-rose-text: #93564A;
-  --c-rose-tint: #F5EDE8;
+  --c-primary-fill: #467A6E;
+  --c-primary-text: #3B6A5F;
+  --c-primary-tint: #E5F0EC;
+  --c-primary-tint-2: #CEE2DB;
+  --c-hero-bg: linear-gradient(150deg, #437368 0%, #639386 54%, #95B8AC 100%);
+  --c-hero-scrim: linear-gradient(180deg, rgba(35, 48, 44, 0.24) 0%, rgba(35, 48, 44, 0.05) 38%, rgba(32, 46, 42, 0.72) 100%);
 
-  --shadow-card: 0 8rpx 32rpx rgba(59, 52, 49, 0.06);
-  --shadow-sheet: 0 -8rpx 40rpx rgba(59, 52, 49, 0.08);
+  --c-sage-fill: #598E80;
+  --c-sage-text: #3F6D61;
+  --c-sage-tint: #E6F0EC;
+  --c-malt-fill: #C5863C;
+  --c-malt-text: #926024;
+  --c-malt-tint: #F7ECDC;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #C26D5B;
+  --c-rose-text: #9A4E3F;
+  --c-rose-tint: #F8EAE6;
+
+  --shadow-card: 0 10rpx 36rpx rgba(51, 45, 38, 0.05);
+  --shadow-sheet: 0 -10rpx 44rpx rgba(42, 38, 33, 0.10);
 
   background-color: var(--c-bg);
   color: var(--c-ink);
@@ -86,37 +98,109 @@ page {
   transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
 }
 
-.page-root.theme-night {
-  --c-bg: #1C1917;
-  --c-card: #262220;
-  --c-ink: #EDE6DC;
-  --c-ink-2: #A89D94;
-  --c-ink-3: #6E645D;
-  --c-line: #3A3431;
-  --c-mute: #4A423D;
-  --c-on-primary: #1C1917;
+/* 胶片色系 2：柯达金 200（Kodak Gold 200） */
+.page-root.palette-kodak {
+  --c-bg: #FAF7F1;
+  --c-card: #FFFFFF;
+  --c-surface: #F2ECE1;
+  --c-ink: #3B3128;
+  --c-ink-2: #7E7163;
+  --c-ink-3: #AEA294;
+  --c-line: rgba(59, 49, 40, 0.09);
+  --c-mute: #D4C9BA;
 
-  --c-primary-fill: #D08E72;
-  --c-primary-text: #D08E72;
-  --c-primary-tint: #3D2E27;
-  --c-sage-fill: #A3B396;
-  --c-sage-text: #A3B396;
-  --c-sage-tint: #343630;
-  --c-malt-fill: #D9B87F;
-  --c-malt-text: #D9B87F;
-  --c-malt-tint: #3E362B;
-  --c-mist-fill: #A3B2C2;
-  --c-mist-text: #A3B2C2;
-  --c-mist-tint: #33363A;
-  --c-rose-fill: #D4A195;
-  --c-rose-text: #D4A195;
-  --c-rose-tint: #3D322F;
+  --c-primary-fill: #C5863C;
+  --c-primary-text: #A26A27;
+  --c-primary-tint: #F7ECDC;
+  --c-primary-tint-2: #EBD8BE;
+  --c-hero-bg: linear-gradient(150deg, #BA7B34 0%, #D49C56 54%, #E6BF89 100%);
+  --c-hero-scrim: linear-gradient(180deg, rgba(58, 42, 26, 0.24) 0%, rgba(58, 42, 26, 0.05) 38%, rgba(52, 36, 22, 0.72) 100%);
+}
+
+/* 胶片色系 3：日式海风胶片（Portra Blue） */
+.page-root.palette-portra {
+  --c-bg: #F8F8F5;
+  --c-card: #FFFFFF;
+  --c-surface: #EEF0F0;
+  --c-ink: #2E363E;
+  --c-ink-2: #707B85;
+  --c-ink-3: #A1AAB2;
+  --c-line: rgba(46, 54, 62, 0.09);
+  --c-mute: #C7CFD6;
+
+  --c-primary-fill: #527896;
+  --c-primary-text: #41637E;
+  --c-primary-tint: #E8F0F6;
+  --c-primary-tint-2: #D2E1EC;
+  --c-hero-bg: linear-gradient(150deg, #4B708E 0%, #6E93B0 54%, #9FBACE 100%);
+  --c-hero-scrim: linear-gradient(180deg, rgba(32, 46, 58, 0.24) 0%, rgba(32, 46, 58, 0.05) 38%, rgba(28, 42, 54, 0.72) 100%);
+}
+
+/* 夜宴深色：默认适配富士经典负片 */
+.page-root.theme-night {
+  --c-bg: #181C1B;
+  --c-card: #222726;
+  --c-surface: #2B312F;
+  --c-ink: #ECEAE4;
+  --c-ink-2: #A6ACA8;
+  --c-ink-3: #6E7672;
+  --c-line: rgba(236, 234, 228, 0.10);
+  --c-mute: #454D4A;
+  --c-on-primary: #141817;
+
+  --c-primary-fill: #76ADA1;
+  --c-primary-text: #8AC0B4;
+  --c-primary-tint: #263834;
+  --c-primary-tint-2: #314944;
+  --c-hero-bg: linear-gradient(150deg, #213D37 0%, #345C53 56%, #4F7D72 100%);
+  --c-hero-scrim: linear-gradient(180deg, rgba(16, 22, 20, 0.28) 0%, rgba(16, 22, 20, 0.08) 40%, rgba(16, 22, 20, 0.78) 100%);
+
+  --c-sage-fill: #84B8AA;
+  --c-sage-text: #94C5B8;
+  --c-sage-tint: #263834;
+  --c-malt-fill: #DDA25B;
+  --c-malt-text: #E5B273;
+  --c-malt-tint: #3B3022;
+  --c-mist-fill: #82A6C4;
+  --c-mist-text: #94B5D0;
+  --c-mist-tint: #263340;
+  --c-rose-fill: #D98B7A;
+  --c-rose-text: #E29B8C;
+  --c-rose-tint: #3D2B27;
 
   --shadow-card: none;
-  --shadow-sheet: 0 -8rpx 40rpx rgba(0, 0, 0, 0.4);
+  --shadow-sheet: 0 -10rpx 44rpx rgba(0, 0, 0, 0.45);
 
-  background-color: #1C1917;
-  color: #EDE6DC;
+  background-color: var(--c-bg);
+  color: var(--c-ink);
+}
+
+.page-root.palette-kodak.theme-night {
+  --c-bg: #1C1916;
+  --c-card: #26221E;
+  --c-surface: #312B26;
+  --c-ink: #EFE9E0;
+  --c-ink-2: #B0A597;
+  --c-ink-3: #756B60;
+  --c-primary-fill: #DDA25B;
+  --c-primary-text: #E6B374;
+  --c-primary-tint: #3C3022;
+  --c-primary-tint-2: #4D3D2B;
+  --c-hero-bg: linear-gradient(150deg, #4B3318 0%, #734F24 56%, #996D36 100%);
+}
+
+.page-root.palette-portra.theme-night {
+  --c-bg: #181C20;
+  --c-card: #22272D;
+  --c-surface: #2B323A;
+  --c-ink: #EAEFF4;
+  --c-ink-2: #A3B0BC;
+  --c-ink-3: #6C7885;
+  --c-primary-fill: #82A6C4;
+  --c-primary-text: #96B7D2;
+  --c-primary-tint: #263442;
+  --c-primary-tint-2: #324456;
+  --c-hero-bg: linear-gradient(150deg, #1E3245 0%, #324E69 56%, #4A6D8C 100%);
 }
 
 .container {
@@ -124,40 +208,45 @@ page {
 }
 
 .overline {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 22rpx;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  color: var(--c-ink-2);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  color: var(--c-primary-text);
+  text-transform: uppercase;
 }
 
 .t-display {
   font-size: 72rpx;
-  font-weight: 300;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--c-ink);
 }
 
 .t-h1 {
-  font-size: 48rpx;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 50rpx;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
   color: var(--c-ink);
 }
 
 .t-h2 {
   font-size: 40rpx;
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
   color: var(--c-ink);
 }
 
 .t-h3 {
   font-size: 32rpx;
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: -0.01em;
   color: var(--c-ink);
 }
 
@@ -192,7 +281,7 @@ page {
   width: 100%;
 }
 
-/* 按钮体系（显式覆盖微信 style:v2 button 默认 184px 宽度，避免长文案被截断） */
+/* 按钮体系（全圆角胶片胶囊按钮） */
 button.btn-primary,
 .btn-primary {
   width: 100%;
@@ -206,7 +295,7 @@ button.btn-primary,
   background-color: var(--c-primary-fill);
   color: var(--c-on-primary);
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   border: none;
   padding: 24rpx 36rpx;
@@ -238,11 +327,11 @@ button.btn-secondary,
   height: auto;
   line-height: 1.35;
   border-radius: var(--radius-pill);
-  background-color: var(--c-card);
+  background-color: var(--c-surface);
   color: var(--c-ink);
-  border: 1rpx solid var(--c-line);
+  border: none;
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 600;
   text-align: center;
   padding: 20rpx 32rpx;
   display: flex;
@@ -256,7 +345,7 @@ button.btn-secondary,
   background-color: transparent;
   color: var(--c-primary-text);
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 600;
   text-align: center;
   padding: 0 24rpx;
 }
@@ -274,7 +363,7 @@ button.btn-danger,
   background-color: var(--c-rose-tint);
   color: var(--c-rose-text);
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 600;
   text-align: center;
   border: none;
   padding: 20rpx 32rpx;
@@ -283,14 +372,15 @@ button.btn-danger,
   justify-content: center;
 }
 
-/* 语义标签 */
+/* 语义胶囊标签 */
 .tag {
   display: inline-flex;
   align-items: center;
-  height: 48rpx;
-  padding: 0 18rpx;
-  border-radius: var(--radius-tag);
-  font-size: 24rpx;
+  height: 46rpx;
+  padding: 0 20rpx;
+  border-radius: var(--radius-pill);
+  font-size: 22rpx;
+  font-weight: 600;
   line-height: 1;
   box-sizing: border-box;
 }
@@ -321,16 +411,15 @@ button.btn-danger,
 }
 
 .tag-outline {
-  background-color: var(--c-card);
+  background-color: var(--c-surface);
   color: var(--c-ink-2);
-  border: 1rpx solid var(--c-line);
 }
 
 /* 通用底部抽屉 */
 .sheet-mask {
   position: fixed;
   inset: 0;
-  background-color: rgba(28, 25, 23, 0.48);
+  background-color: rgba(28, 26, 24, 0.44);
   z-index: 900;
   display: flex;
   flex-direction: column;
@@ -339,7 +428,7 @@ button.btn-danger,
 
 .sheet-panel {
   background-color: var(--c-card);
-  border-radius: 36rpx 36rpx 0 0;
+  border-radius: 44rpx 44rpx 0 0;
   padding: 20rpx 40rpx calc(56rpx + env(safe-area-inset-bottom));
   box-shadow: var(--shadow-sheet);
   max-height: 84vh;
@@ -349,18 +438,19 @@ button.btn-danger,
 }
 
 .sheet-handle {
-  width: 64rpx;
+  width: 72rpx;
   height: 8rpx;
   border-radius: 999rpx;
-  background-color: var(--c-line);
+  background-color: var(--c-mute);
   margin: 0 auto 28rpx;
 }
 
+/* 适配悬浮毛玻璃 TabBar 底部安全留白 */
 .tabbar-spacer {
-  height: calc(140rpx + env(safe-area-inset-bottom));
+  height: calc(176rpx + env(safe-area-inset-bottom));
 }
 
 .skeleton-block {
-  background-color: var(--c-line);
+  background-color: var(--c-surface);
   border-radius: var(--radius-md);
 }

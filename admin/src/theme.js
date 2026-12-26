@@ -1,91 +1,226 @@
 /**
- * 管理后台双主题配置（日间燕麦米与夜宴深色）
- * 严格遵循 micasa-PRD.md 5.9 色板，通过 Naive UI themeOverrides 与 html.theme-night 同步生效。
+ * 管理后台多胶片复古色系（富士经典负片 / 柯达金 200 / 日式海风胶片）与日/夜宴双态配置
+ * 通过 Naive UI themeOverrides 与 html.palette-* / html.theme-night 类名同步生效。
  */
 import { ref, computed } from 'vue';
 import { darkTheme } from 'naive-ui';
 
-/** 日间燕麦米主题覆盖 */
-export const lightThemeOverrides = {
-  common: {
-    primaryColor: '#A8644B',
-    primaryColorHover: '#B5735A',
-    primaryColorPressed: '#8F5440',
-    primaryColorSuppl: '#A8644B',
-    successColor: '#7F8F72',
-    warningColor: '#C9A46C',
-    errorColor: '#B98579',
-    infoColor: '#7D8C9C',
-    bodyColor: '#F5F0E8',
-    cardColor: '#FDFBF7',
-    modalColor: '#FDFBF7',
-    popoverColor: '#FDFBF7',
-    textColorBase: '#3B3431',
-    textColor1: '#3B3431',
-    textColor2: '#75695F',
-    textColor3: '#B8AEA5',
-    dividerColor: '#E8E0D5',
-    borderColor: '#E8E0D5',
-    borderRadius: '10px',
-    fontFamily: 'PingFang SC, -apple-system, "Helvetica Neue", sans-serif',
+export const FILM_PALETTES = [
+  { key: 'fuji', label: '富士', fullLabel: '富士经典负片', swatch: '#467A6E' },
+  { key: 'kodak', label: '柯达', fullLabel: '柯达金 200', swatch: '#C5863C' },
+  { key: 'portra', label: '海风', fullLabel: '日式海风胶片', swatch: '#527896' },
+];
+
+const COMMON_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", "Helvetica Neue", sans-serif';
+
+const LIGHT_OVERRIDES_MAP = {
+  fuji: {
+    common: {
+      primaryColor: '#467A6E',
+      primaryColorHover: '#538B7E',
+      primaryColorPressed: '#3B6A5F',
+      primaryColorSuppl: '#467A6E',
+      successColor: '#598E80',
+      warningColor: '#C5863C',
+      errorColor: '#C26D5B',
+      infoColor: '#527896',
+      bodyColor: '#F9F7F2',
+      cardColor: '#FFFFFF',
+      modalColor: '#FFFFFF',
+      popoverColor: '#FFFFFF',
+      textColorBase: '#333531',
+      textColor1: '#333531',
+      textColor2: '#757670',
+      textColor3: '#A6A59D',
+      dividerColor: '#EAE6DD',
+      borderColor: '#E6E2D8',
+      borderRadius: '14px',
+      fontFamily: COMMON_FONT,
+    },
+  },
+  kodak: {
+    common: {
+      primaryColor: '#C5863C',
+      primaryColorHover: '#D1944A',
+      primaryColorPressed: '#A26A27',
+      primaryColorSuppl: '#C5863C',
+      successColor: '#598E80',
+      warningColor: '#C5863C',
+      errorColor: '#C26D5B',
+      infoColor: '#527896',
+      bodyColor: '#FAF7F1',
+      cardColor: '#FFFFFF',
+      modalColor: '#FFFFFF',
+      popoverColor: '#FFFFFF',
+      textColorBase: '#3B3128',
+      textColor1: '#3B3128',
+      textColor2: '#7E7163',
+      textColor3: '#AEA294',
+      dividerColor: '#ECE5D9',
+      borderColor: '#E7DFD2',
+      borderRadius: '14px',
+      fontFamily: COMMON_FONT,
+    },
+  },
+  portra: {
+    common: {
+      primaryColor: '#527896',
+      primaryColorHover: '#6188A6',
+      primaryColorPressed: '#41637E',
+      primaryColorSuppl: '#527896',
+      successColor: '#598E80',
+      warningColor: '#C5863C',
+      errorColor: '#C26D5B',
+      infoColor: '#527896',
+      bodyColor: '#F8F8F5',
+      cardColor: '#FFFFFF',
+      modalColor: '#FFFFFF',
+      popoverColor: '#FFFFFF',
+      textColorBase: '#2E363E',
+      textColor1: '#2E363E',
+      textColor2: '#707B85',
+      textColor3: '#A1AAB2',
+      dividerColor: '#E6E9EC',
+      borderColor: '#E2E6EA',
+      borderRadius: '14px',
+      fontFamily: COMMON_FONT,
+    },
   },
 };
 
-/** 夜宴深色主题覆盖 */
-export const nightThemeOverrides = {
-  common: {
-    primaryColor: '#D08E72',
-    primaryColorHover: '#DDA086',
-    primaryColorPressed: '#B87A60',
-    primaryColorSuppl: '#D08E72',
-    successColor: '#A3B396',
-    warningColor: '#D9B87F',
-    errorColor: '#D4A195',
-    infoColor: '#A3B2C2',
-    bodyColor: '#1C1917',
-    cardColor: '#262220',
-    modalColor: '#262220',
-    popoverColor: '#262220',
-    textColorBase: '#EDE6DC',
-    textColor1: '#EDE6DC',
-    textColor2: '#A89D94',
-    textColor3: '#6E645D',
-    dividerColor: '#3A3431',
-    borderColor: '#3A3431',
-    borderRadius: '10px',
-    fontFamily: 'PingFang SC, -apple-system, "Helvetica Neue", sans-serif',
+const NIGHT_OVERRIDES_MAP = {
+  fuji: {
+    common: {
+      primaryColor: '#76ADA1',
+      primaryColorHover: '#88BDB1',
+      primaryColorPressed: '#61968A',
+      primaryColorSuppl: '#76ADA1',
+      successColor: '#84B8AA',
+      warningColor: '#DDA25B',
+      errorColor: '#D98B7A',
+      infoColor: '#82A6C4',
+      bodyColor: '#181C1B',
+      cardColor: '#222726',
+      modalColor: '#222726',
+      popoverColor: '#222726',
+      textColorBase: '#ECEAE4',
+      textColor1: '#ECEAE4',
+      textColor2: '#A6ACA8',
+      textColor3: '#6E7672',
+      dividerColor: '#313836',
+      borderColor: '#313836',
+      borderRadius: '14px',
+      fontFamily: COMMON_FONT,
+    },
+  },
+  kodak: {
+    common: {
+      primaryColor: '#DDA25B',
+      primaryColorHover: '#E7B170',
+      primaryColorPressed: '#C78B44',
+      primaryColorSuppl: '#DDA25B',
+      successColor: '#84B8AA',
+      warningColor: '#DDA25B',
+      errorColor: '#D98B7A',
+      infoColor: '#82A6C4',
+      bodyColor: '#1C1916',
+      cardColor: '#26221E',
+      modalColor: '#26221E',
+      popoverColor: '#26221E',
+      textColorBase: '#EFE9E0',
+      textColor1: '#EFE9E0',
+      textColor2: '#B0A597',
+      textColor3: '#756B60',
+      dividerColor: '#38322C',
+      borderColor: '#38322C',
+      borderRadius: '14px',
+      fontFamily: COMMON_FONT,
+    },
+  },
+  portra: {
+    common: {
+      primaryColor: '#82A6C4',
+      primaryColorHover: '#95B7D3',
+      primaryColorPressed: '#6B90B0',
+      primaryColorSuppl: '#82A6C4',
+      successColor: '#84B8AA',
+      warningColor: '#DDA25B',
+      errorColor: '#D98B7A',
+      infoColor: '#82A6C4',
+      bodyColor: '#181C20',
+      cardColor: '#22272D',
+      modalColor: '#22272D',
+      popoverColor: '#22272D',
+      textColorBase: '#EAEFF4',
+      textColor1: '#EAEFF4',
+      textColor2: '#A3B0BC',
+      textColor3: '#6C7885',
+      dividerColor: '#313840',
+      borderColor: '#313840',
+      borderRadius: '14px',
+      fontFamily: COMMON_FONT,
+    },
   },
 };
 
-const STORAGE_KEY = 'micasa_admin_theme';
-const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : 'light';
-const isNight = ref(saved === 'night');
+export const lightThemeOverrides = LIGHT_OVERRIDES_MAP.fuji;
+export const nightThemeOverrides = NIGHT_OVERRIDES_MAP.fuji;
 
-function applyHtmlTheme(night) {
-  if (typeof document !== 'undefined') {
-    document.documentElement.classList.toggle('theme-night', night);
-  }
+const THEME_STORAGE_KEY = 'micasa_admin_theme';
+const PALETTE_STORAGE_KEY = 'micasa_admin_palette';
+
+function normalizePalette(p) {
+  return LIGHT_OVERRIDES_MAP[p] ? p : 'fuji';
 }
 
-applyHtmlTheme(isNight.value);
+const savedTheme = typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_STORAGE_KEY) : 'light';
+const savedPalette = typeof localStorage !== 'undefined' ? localStorage.getItem(PALETTE_STORAGE_KEY) : 'fuji';
 
-/** 全局响应式主题切换 Composable */
+const isNight = ref(savedTheme === 'night');
+const palette = ref(normalizePalette(savedPalette));
+
+function applyHtmlTheme(night, pal) {
+  if (typeof document === 'undefined') return;
+  const el = document.documentElement;
+  el.classList.toggle('theme-night', night);
+  el.classList.remove('palette-fuji', 'palette-kodak', 'palette-portra');
+  el.classList.add(`palette-${normalizePalette(pal)}`);
+}
+
+applyHtmlTheme(isNight.value, palette.value);
+
+/** 全局响应式主题与胶片色系 Composable */
 export function useAdminTheme() {
   const naiveTheme = computed(() => (isNight.value ? darkTheme : null));
-  const themeOverrides = computed(() =>
-    isNight.value ? nightThemeOverrides : lightThemeOverrides
-  );
+  const themeOverrides = computed(() => {
+    const p = normalizePalette(palette.value);
+    return isNight.value ? NIGHT_OVERRIDES_MAP[p] : LIGHT_OVERRIDES_MAP[p];
+  });
 
   function toggleTheme() {
     isNight.value = !isNight.value;
-    localStorage.setItem(STORAGE_KEY, isNight.value ? 'night' : 'light');
-    applyHtmlTheme(isNight.value);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(THEME_STORAGE_KEY, isNight.value ? 'night' : 'light');
+    }
+    applyHtmlTheme(isNight.value, palette.value);
+  }
+
+  function setPalette(next) {
+    const p = normalizePalette(next);
+    palette.value = p;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(PALETTE_STORAGE_KEY, p);
+    }
+    applyHtmlTheme(isNight.value, p);
   }
 
   return {
     isNight,
+    palette,
+    filmPalettes: FILM_PALETTES,
     naiveTheme,
     themeOverrides,
     toggleTheme,
+    setPalette,
   };
 }

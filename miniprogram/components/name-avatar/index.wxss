@@ -3,37 +3,38 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
+  font-weight: 700;
   flex-shrink: 0;
   box-sizing: border-box;
 }
 
 .avatar-circle.is-stacked {
-  border: 4rpx solid var(--c-card);
+  border: 4rpx solid rgba(253, 251, 247, 0.92);
   margin-left: -16rpx;
 }
 
+/* 胶片复古五色组（Portra / Kodak 柔和彩色，深色文字白字高对比） */
 .av-c0 {
-  background-color: var(--c-primary-tint);
-  color: var(--c-primary-text);
+  background-color: #598E80;
+  color: #FDFBF7;
 }
 
 .av-c1 {
-  background-color: var(--c-sage-tint);
-  color: var(--c-sage-text);
+  background-color: #D2974D;
+  color: #FDFBF7;
 }
 
 .av-c2 {
-  background-color: var(--c-malt-tint);
-  color: var(--c-malt-text);
+  background-color: #C26D5B;
+  color: #FDFBF7;
 }
 
 .av-c3 {
-  background-color: var(--c-mist-tint);
-  color: var(--c-mist-text);
+  background-color: #6587A3;
+  color: #FDFBF7;
 }
 
 .av-c4 {
-  background-color: var(--c-rose-tint);
-  color: var(--c-rose-text);
+  background-color: #827B9B;
+  color: #FDFBF7;
 }

@@ -104,6 +104,107 @@ export function formatGathering(row, options = {}) {
   return result;
 }
 
+/** 解析聚会本地时间（YYYY-MM-DD + 可选 HH:mm，缺省时间按当日 23:59 计）；无日期返回 null */
+function parseGatheringTimestamp(eventDate, eventTime) {
+  const dateStr = String(eventDate || '').trim();
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!dm) return null;
+  const year = Number(dm[1]);
+  const month = Number(dm[2]);
+  const day = Number(dm[3]);
+
+  let hour = 23;
+  let minute = 59;
+  const timeStr = String(eventTime || '').trim();
+  const tm = /^(\d{2}):(\d{2})$/.exec(timeStr);
+  if (tm) {
+    hour = Number(tm[1]);
+    minute = Number(tm[2]);
+  }
+  const ts = new Date(year, month - 1, day, hour, minute, 0, 0).getTime();
+  return Number.isNaN(ts) ? null : ts;
+}
+
+/**
+ * 自动归档聚会时间早于当前真实时间的进行中场次（active / locked）
+ * 若被归档场次为默认首页场次，自动顺延下一场最近未过期的进行中场次为默认场次。
+ */
+export function archiveExpiredGatherings(db, nowDate = new Date()) {
+  const nowTs = nowDate.getTime();
+  const candidates = db
+    .prepare(
+      "SELECT id, event_date, event_time, is_default FROM gatherings WHERE status IN ('active', 'locked') AND event_date != ''"
+    )
+    .all();
+
+  const expiredIds = [];
+  let archivedDefault = false;
+  for (const row of candidates) {
+    const ts = parseGatheringTimestamp(row.event_date, row.event_time);
+    if (ts !== null && ts < nowTs) {
+      expiredIds.push(row.id);
+      if (row.is_default === 1) archivedDefault = true;
+    }
+  }
+  if (expiredIds.length === 0) return [];
+
+  const now = nowIso();
+  db.transaction(() => {
+    const updateStmt = db.prepare(
+      `UPDATE gatherings
+       SET status = 'archived', is_default = 0, kitchen_status = 'finished', kitchen_updated_at = ?, updated_at = ?
+       WHERE id = ? AND status IN ('active', 'locked')`
+    );
+    for (const id of expiredIds) {
+      updateStmt.run(now, now, id);
+    }
+    if (archivedDefault) {
+      const nextDefault = db
+        .prepare(
+          `SELECT id FROM gatherings
+           WHERE status IN ('active', 'locked')
+           ORDER BY CASE WHEN event_date = '' THEN 1 ELSE 0 END ASC, event_date ASC, id ASC
+           LIMIT 1`
+        )
+        .get();
+      if (nextDefault) {
+        db.prepare('UPDATE gatherings SET is_default = 1, updated_at = ? WHERE id = ?').run(
+          now,
+          nextDefault.id
+        );
+      }
+    }
+  })();
+
+  return expiredIds;
+}
+
+/**
+ * 按真实聚会时间顺序自动重排全部场次期号（Vol.01 起连续 1-based 递增）
+ * 有日期场次按 event_date ASC、event_time ASC（空时间按 23:59）排序；未定日期场次排在末尾按 id ASC 顺延。
+ */
+export function resequenceGatheringIssueNos(db) {
+  const rows = db
+    .prepare(
+      `SELECT id, issue_no FROM gatherings
+       ORDER BY
+         CASE WHEN event_date = '' THEN 1 ELSE 0 END ASC,
+         event_date ASC,
+         CASE WHEN event_time = '' THEN '23:59' ELSE event_time END ASC,
+         created_at ASC,
+         id ASC`
+    )
+    .all();
+
+  const updateStmt = db.prepare('UPDATE gatherings SET issue_no = ? WHERE id = ?');
+  rows.forEach((row, idx) => {
+    const expected = `Vol.${String(idx + 1).padStart(2, '0')}`;
+    if (row.issue_no !== expected) {
+      updateStmt.run(expected, row.id);
+    }
+  });
+}
+
 /**
  * 查询全部菜品并计算永久登场去重场次与本场热度
  * 永久场次口径：base_gathering_count + COUNT(DISTINCT active & going gathering_id)

@@ -1,8 +1,8 @@
 <page-meta
-  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-color="{{pageBgColor}}"
   background-text-style="{{isNight ? 'light' : 'dark'}}"
 />
-<view class="page-root menu-page {{isNight ? 'theme-night' : ''}}">
+<view class="page-root menu-page {{themeClass}}">
   <nav-bar
     showBack="{{true}}"
     overline="{{uiCopy.menuOverline || 'MENU'}}"
@@ -40,7 +40,7 @@
 
   <!-- 双栏选菜主区 -->
   <view wx:else class="menu-split">
-    <!-- 左侧 168rpx 分类栏 -->
+    <!-- 左侧胶片窄分类栏（方案 B） -->
     <scroll-view scroll-y class="cat-sidebar">
       <view
         wx:for="{{tabs}}"
@@ -49,11 +49,10 @@
         data-id="{{item.id}}"
         bindtap="selectTab"
       >
-        <view wx:if="{{activeTabId === item.id}}" class="cat-indicator"></view>
         <view class="cat-name">{{item.name}}</view>
-        <view wx:if="{{item.selectedCount > 0}}" class="cat-badge">{{item.selectedCount}}</view>
+        <view wx:if="{{item.selectedCount > 0}}" class="cat-badge">已选 {{item.selectedCount}}</view>
       </view>
-      <view style="height: 200rpx;"></view>
+      <view style="height: 220rpx;"></view>
     </scroll-view>
 
     <!-- 右侧自适应菜品列表 -->
@@ -106,13 +105,13 @@
 
               <view wx:if="{{isLocked}}" class="locked-tip">{{uiCopy.menuLockedItemTip || '已开始备菜'}}{{item.selectedQty > 0 ? (' · 已选' + (item.countMode === 'portion' ? item.selectedQty + '份' : '')) : ''}}</view>
 
-              <!-- vote 模式 64rpx 圆钮 -->
+              <!-- vote 模式胶片胶囊按钮 -->
               <view
                 wx:elif="{{item.countMode === 'vote'}}"
-                class="vote-btn {{item.selectedQty > 0 ? 'is-selected' : ''}}"
+                class="vote-pill {{item.selectedQty > 0 ? 'is-selected' : ''}}"
                 data-dish="{{item}}"
                 bindtap="toggleVote"
-              >{{item.selectedQty > 0 ? '✓' : '+'}}</view>
+              >{{item.selectedQty > 0 ? '已想吃' : '+ 想吃'}}</view>
 
               <!-- portion 模式步进器 -->
               <view wx:else class="stepper">

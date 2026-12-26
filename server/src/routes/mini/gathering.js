@@ -21,6 +21,7 @@ import {
   buildWallData,
   buildDisplayNameResolver,
   computeWxTag,
+  archiveExpiredGatherings,
 } from '../../services/queries.js';
 import { getLatestDropInForUser } from '../../services/dropIns.js';
 
@@ -50,6 +51,7 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
 
   // 欢迎首页：自动核验 inviteToken 并落库授权，合并单场 moduleOverrides 与动态文案
   router.get('/home', authGuest, (req, res) => {
+    archiveExpiredGatherings(db);
     const rawGatheringId = req.query.gatheringId ? Number(req.query.gatheringId) : null;
     const inviteToken = typeof req.query.inviteToken === 'string' ? req.query.inviteToken.trim() : '';
 

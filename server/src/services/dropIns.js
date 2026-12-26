@@ -4,7 +4,7 @@
  */
 import { nowIso } from '../db/index.js';
 import { HttpError } from '../middleware/errorHandler.js';
-import { computeWxTag, buildDisplayNameResolver } from './queries.js';
+import { computeWxTag, buildDisplayNameResolver, resequenceGatheringIssueNos } from './queries.js';
 
 /** 格式化单条临时起意申请记录 */
 export function formatDropIn(row, displayGuestName = null) {
@@ -181,8 +181,7 @@ export function reviewDropInTx(db, { id, payload }) {
       .run(title, eventDate, eventTime, hostReply, inviteCode, now, now, now);
 
     const newGatheringId = Number(info.lastInsertRowid);
-    const issueNo = `Vol.${String(newGatheringId).padStart(2, '0')}`;
-    db.prepare('UPDATE gatherings SET issue_no = ? WHERE id = ?').run(issueNo, newGatheringId);
+    resequenceGatheringIssueNos(db);
 
     // 无论新局是否设口令，申请人本人直接获得该场次的入场授权
     db.prepare(

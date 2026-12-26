@@ -23,7 +23,7 @@ import {
   verifyInviteToken,
   timingSafePasswordEquals,
 } from '../../services/inviteToken.js';
-import { formatUser, formatGathering, computeWxTag } from '../../services/queries.js';
+import { formatUser, formatGathering, computeWxTag, resequenceGatheringIssueNos } from '../../services/queries.js';
 
 /** 校验新客登记携带的邀请凭证（inviteToken 或口令），匹配则返回授权场次 ID */
 function resolveInviteGateGathering(db, config, { gatheringId, inviteToken, inviteCode }) {
@@ -314,10 +314,7 @@ export function registerMiniAuthRoutes(router, { db, config, authGuest }) {
         );
 
       const newId = info.lastInsertRowid;
-      if (!body.issueNo) {
-        const autoIssue = `Vol.${String(newId).padStart(2, '0')}`;
-        db.prepare('UPDATE gatherings SET issue_no = ? WHERE id = ?').run(autoIssue, newId);
-      }
+      resequenceGatheringIssueNos(db);
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(newId);
     })();
 
@@ -346,14 +343,27 @@ export function registerMiniAuthRoutes(router, { db, config, authGuest }) {
     const dictionaries = getSetting(db, 'dictionaries');
     const now = nowIso();
 
-    const nextKitchenStatus = body.kitchenStatus ?? existing.kitchen_status;
-    const kitchenChanged = nextKitchenStatus !== existing.kitchen_status;
-    const stage = dictionaries.kitchenStages.find((s) => s.key === nextKitchenStatus);
-
+    const stages = dictionaries.kitchenStages || [];
+    let nextKitchenStatus = body.kitchenStatus ?? existing.kitchen_status;
     let nextStatus = body.status ?? existing.status;
-    if (kitchenChanged && stage?.autoLockMenu && nextStatus === 'active') {
-      nextStatus = 'locked';
+
+    if (body.kitchenStatus !== undefined && body.status === undefined) {
+      const targetStage = stages.find((s) => s.key === nextKitchenStatus);
+      if (nextKitchenStatus !== existing.kitchen_status && targetStage?.autoLockMenu && nextStatus === 'active') {
+        nextStatus = 'locked';
+      }
+    } else if (body.status !== undefined && body.kitchenStatus === undefined) {
+      const currentStage = stages.find((s) => s.key === existing.kitchen_status);
+      if (nextStatus === 'locked' && !currentStage?.autoLockMenu) {
+        const lockStage = stages.find((s) => s.autoLockMenu);
+        if (lockStage) nextKitchenStatus = lockStage.key;
+      } else if (nextStatus === 'active' && currentStage?.autoLockMenu) {
+        const openStage = stages.find((s) => !s.autoLockMenu);
+        if (openStage) nextKitchenStatus = openStage.key;
+      }
     }
+
+    const kitchenChanged = nextKitchenStatus !== existing.kitchen_status;
 
     const nextInviteCode = body.inviteCode !== undefined ? body.inviteCode : existing.invite_code;
     const inviteCodeChanged = nextInviteCode !== existing.invite_code;
@@ -392,6 +402,7 @@ export function registerMiniAuthRoutes(router, { db, config, authGuest }) {
         db.prepare('DELETE FROM gathering_access WHERE gathering_id = ?').run(gatheringId);
       }
 
+      resequenceGatheringIssueNos(db);
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(gatheringId);
     })();
 

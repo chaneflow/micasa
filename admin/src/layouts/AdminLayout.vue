@@ -1,26 +1,42 @@
 <template>
-  <n-layout has-sider class="admin-shell">
+  <n-layout has-sider class="admin-shell" :class="{ 'is-desktop': !isMobile }">
     <n-layout-sider
       v-if="!isMobile"
       bordered
-      :width="224"
-      content-style="padding: 20px 12px; display: flex; flex-direction: column; height: 100%;"
+      :width="232"
+      class="admin-sider"
+      content-style="padding: 20px 14px 16px; display: flex; flex-direction: column; height: 100%; box-sizing: border-box;"
     >
       <div class="brand-box">
         <div class="mi-overline">Mi Casa</div>
         <div class="brand-cn">欢迎来到我家</div>
       </div>
 
-      <n-menu
-        :value="activeKey"
-        :options="menuOptions"
-        @update:value="handleSelect"
-        style="flex: 1"
-      />
+      <div class="sider-menu-wrap">
+        <n-menu
+          :value="activeKey"
+          :options="menuOptions"
+          @update:value="handleSelect"
+        />
+      </div>
 
       <div class="sider-footer">
+        <div class="palette-bar">
+          <button
+            v-for="item in filmPalettes"
+            :key="item.key"
+            type="button"
+            class="palette-chip"
+            :class="{ 'is-active': palette === item.key }"
+            :title="item.fullLabel"
+            @click="setPalette(item.key)"
+          >
+            <span class="palette-dot" :style="{ backgroundColor: item.swatch }"></span>
+            <span>{{ item.label }}</span>
+          </button>
+        </div>
         <n-button quaternary block size="small" @click="toggleTheme">
-          {{ isNight ? '切换日间燕麦米' : '切换夜宴深色' }}
+          {{ isNight ? '切换日间相纸' : '切换夜宴深色' }}
         </n-button>
         <n-button quaternary block size="small" @click="handleLogout">
           退出管理后台
@@ -28,7 +44,7 @@
       </div>
     </n-layout-sider>
 
-    <n-layout>
+    <n-layout class="admin-main" :native-scrollbar="true">
       <n-layout-header v-if="isMobile" bordered class="mobile-header">
         <div class="mobile-header-left">
           <n-button size="small" secondary @click="drawerOpen = true">菜单</n-button>
@@ -50,7 +66,20 @@
     <n-drawer v-model:show="drawerOpen" placement="left" :width="240">
       <n-drawer-content title="Mi Casa 管理后台" closable>
         <n-menu :value="activeKey" :options="menuOptions" @update:value="handleSelectMobile" />
-        <div style="margin-top: 24px">
+        <div class="palette-bar" style="margin-top: 20px">
+          <button
+            v-for="item in filmPalettes"
+            :key="item.key"
+            type="button"
+            class="palette-chip"
+            :class="{ 'is-active': palette === item.key }"
+            @click="setPalette(item.key)"
+          >
+            <span class="palette-dot" :style="{ backgroundColor: item.swatch }"></span>
+            <span>{{ item.label }}</span>
+          </button>
+        </div>
+        <div style="margin-top: 16px">
           <n-button block secondary @click="handleLogout">退出登录</n-button>
         </div>
       </n-drawer-content>
@@ -81,7 +110,7 @@ import { pendingDropInCount, refreshPendingDropInCount } from '../api/admin.js';
 
 const route = useRoute();
 const router = useRouter();
-const { isNight, toggleTheme } = useAdminTheme();
+const { isNight, palette, filmPalettes, toggleTheme, setPalette } = useAdminTheme();
 
 const drawerOpen = ref(false);
 const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200);
@@ -150,10 +179,26 @@ function handleLogout() {
 .admin-shell {
   min-height: 100vh;
 }
+.admin-shell.is-desktop {
+  height: 100vh;
+  overflow: hidden;
+}
+.admin-sider {
+  height: 100vh;
+}
+.admin-shell.is-desktop .admin-main {
+  height: 100vh;
+}
 .brand-box {
   padding: 6px 12px 20px;
   border-bottom: 1px solid var(--c-line);
   margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.sider-menu-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .brand-cn {
   font-size: 18px;
@@ -162,11 +207,45 @@ function handleLogout() {
   margin-top: 2px;
 }
 .sider-footer {
+  flex-shrink: 0;
+  margin-top: auto;
   border-top: 1px solid var(--c-line);
   padding-top: 12px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+.palette-bar {
+  display: flex;
   gap: 6px;
+}
+.palette-chip {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-color: var(--c-surface);
+  color: var(--c-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+.palette-chip.is-active {
+  background-color: var(--c-primary-tint);
+  border-color: var(--c-primary-fill);
+  color: var(--c-primary-text);
+}
+.palette-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 .mobile-header {
   display: flex;

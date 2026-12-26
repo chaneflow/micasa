@@ -11,6 +11,9 @@ const { formatDishItemsSummary, syncPageTabBar } = require('../../utils/format')
 Page({
   data: {
     isNight: false,
+    palette: 'fuji',
+    themeClass: 'palette-fuji',
+    pageBgColor: '#F9F7F2',
     scrolled: false,
     loading: true,
     loadError: false,
@@ -39,9 +42,12 @@ Page({
 
   onShow() {
     const app = getApp();
-    syncNativeChrome(app.globalData.isNight);
+    syncNativeChrome(app.globalData.isNight, app.globalData.palette);
     this.setData({
       isNight: app.globalData.isNight,
+      palette: app.globalData.palette,
+      themeClass: app.globalData.themeClass,
+      pageBgColor: app.globalData.pageBgColor,
       uiCopy: app.globalData.uiCopy,
       controls: (app.globalData.moduleConfig && app.globalData.moduleConfig.controls) || {},
     });

@@ -4,13 +4,17 @@
  * 往期归档场次只读浏览及主人身份密码绑定入口。
  */
 const { request, setToken } = require('../../utils/request');
-const { syncNativeChrome } = require('../../utils/theme');
+const { FILM_PALETTES, syncNativeChrome } = require('../../utils/theme');
 const { syncPageTabBar, setPageTabBarHidden } = require('../../utils/format');
 
 Page({
   data: {
     isNight: false,
     themeMode: 'light',
+    palette: 'fuji',
+    themeClass: 'palette-fuji',
+    pageBgColor: '#F9F7F2',
+    filmPalettes: FILM_PALETTES,
     user: null,
     gathering: null,
     myOrder: null,
@@ -36,10 +40,13 @@ Page({
 
   onShow() {
     const app = getApp();
-    syncNativeChrome(app.globalData.isNight);
+    syncNativeChrome(app.globalData.isNight, app.globalData.palette);
     this.setData({
       isNight: app.globalData.isNight,
       themeMode: app.globalData.themeMode,
+      palette: app.globalData.palette,
+      themeClass: app.globalData.themeClass,
+      pageBgColor: app.globalData.pageBgColor,
       uiCopy: app.globalData.uiCopy,
       controls: (app.globalData.moduleConfig && app.globalData.moduleConfig.controls) || {},
       dietaryOptions: (app.globalData.dictionaries && app.globalData.dictionaries.dietaryTags) || [],
@@ -122,14 +129,34 @@ Page({
     if (!mode) return;
     const app = getApp();
     const isNight = app.applyTheme(mode, true);
-    this.setData({ themeMode: mode, isNight });
+    this.setData({
+      themeMode: mode,
+      isNight,
+      themeClass: app.globalData.themeClass,
+      pageBgColor: app.globalData.pageBgColor,
+    });
     syncPageTabBar(this, 2);
     const tips = {
-      light: '已切换为日间燕麦米',
-      night: '已切换为夜宴深色',
+      light: '已切换为日间相纸模式',
+      night: '已切换为夜宴深色模式',
       system: `已设为跟随系统（当前${isNight ? '深色' : '日间'}）`,
     };
     wx.showToast({ title: tips[mode] || '主题已切换', icon: 'none', duration: 1500 });
+  },
+
+  selectPalette(e) {
+    const key = e.currentTarget.dataset.palette;
+    if (!key) return;
+    const app = getApp();
+    const next = app.applyPalette(key, true);
+    this.setData({
+      palette: next,
+      themeClass: app.globalData.themeClass,
+      pageBgColor: app.globalData.pageBgColor,
+    });
+    syncPageTabBar(this, 2);
+    const matched = FILM_PALETTES.find((p) => p.key === next);
+    wx.showToast({ title: `已切换：${matched ? matched.label : next}`, icon: 'none', duration: 1500 });
   },
 
   goEditOrder() {

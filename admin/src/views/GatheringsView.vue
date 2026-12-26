@@ -15,26 +15,20 @@
     <n-drawer v-model:show="drawerOpen" :width="560" placement="right">
       <n-drawer-content :title="editing ? '编辑聚会场次' : '新建聚会场次'" closable>
         <n-form label-placement="top">
-          <n-grid cols="2" :x-gap="12">
-            <n-grid-item>
-              <n-form-item label="聚会期号（留空自动生成）">
-                <n-input v-model:value="form.issueNo" placeholder="例如 Vol.12" />
-              </n-form-item>
-            </n-grid-item>
-            <n-grid-item>
-              <n-form-item label="场次状态">
-                <n-select
-                  v-model:value="form.status"
-                  :options="[
-                    { label: '草稿', value: 'draft' },
-                    { label: '开放点菜中', value: 'active' },
-                    { label: '已锁菜备料', value: 'locked' },
-                    { label: '已归档', value: 'archived' },
-                  ]"
-                />
-              </n-form-item>
-            </n-grid-item>
-          </n-grid>
+          <n-form-item label="场次状态">
+            <n-select
+              v-model:value="form.status"
+              :options="[
+                { label: '草稿', value: 'draft' },
+                { label: '开放点菜中', value: 'active' },
+                { label: '已锁菜备料', value: 'locked' },
+                { label: '已归档', value: 'archived' },
+              ]"
+            />
+          </n-form-item>
+          <div class="mi-hint" style="margin: -10px 0 14px; font-size: 12px; color: var(--c-ink-2);">
+            {{ editing && form.issueNo ? `当前期号：${form.issueNo}（按聚会真实时间自动排序，删除或调整时间将自动重排）` : '期号将按聚会真实时间自动从 Vol.01 起顺序生成，无需手动填写' }}
+          </div>
 
           <n-form-item label="场次标题" required>
             <n-input v-model:value="form.title" placeholder="例如：冬日围炉家宴" />
@@ -73,7 +67,7 @@
             <div>
               <div class="cover-preview-box" style="margin-bottom: 10px">
                 <img v-if="form.coverUrl" :src="form.coverUrl" alt="封面预览" />
-                <span v-else class="mi-overline">{{ form.issueNo || 'Mi Casa' }}</span>
+                <span v-else class="mi-overline">{{ form.issueNo || '自动生成期号' }}</span>
               </div>
               <n-space>
                 <n-button size="small" secondary :loading="uploading" @click="triggerCoverInput">

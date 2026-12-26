@@ -9,6 +9,9 @@ const { syncNativeChrome } = require('../../utils/theme');
 Page({
   data: {
     isNight: false,
+    palette: 'fuji',
+    themeClass: 'palette-fuji',
+    pageBgColor: '#F9F7F2',
     uiCopy: {},
     dietaryOptions: [],
     wxTag: '',
@@ -30,7 +33,7 @@ Page({
       return;
     }
     const app = getApp();
-    syncNativeChrome(app.globalData.isNight);
+    syncNativeChrome(app.globalData.isNight, app.globalData.palette);
     const controls = (app.globalData.moduleConfig && app.globalData.moduleConfig.controls) || {};
     const pending = app.globalData.pendingInvite;
     const hasPendingInviteToken = Boolean(pending && pending.gatheringId && pending.inviteToken);
@@ -38,6 +41,9 @@ Page({
 
     this.setData({
       isNight: app.globalData.isNight,
+      palette: app.globalData.palette,
+      themeClass: app.globalData.themeClass,
+      pageBgColor: app.globalData.pageBgColor,
       uiCopy: app.globalData.uiCopy,
       dietaryOptions: (app.globalData.dictionaries && app.globalData.dictionaries.dietaryTags) || [],
       wxTag,

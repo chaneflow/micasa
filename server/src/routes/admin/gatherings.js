@@ -13,7 +13,12 @@ import { generateInviteToken } from '../../services/inviteToken.js';
 import { generateWxaCode } from '../../services/wxAuth.js';
 import { safeDeleteUpload } from '../../services/imageProcessor.js';
 import { createLocalBackupSnapshot } from '../../services/backup.js';
-import { formatGathering, buildDashboardData } from '../../services/queries.js';
+import {
+  formatGathering,
+  buildDashboardData,
+  archiveExpiredGatherings,
+  resequenceGatheringIssueNos,
+} from '../../services/queries.js';
 import { parsePositiveId } from './helpers.js';
 
 /** 场次归档后异步生成一份本地 DB 快照（保留最近 5 份，不阻塞响应） */
@@ -30,6 +35,7 @@ function triggerArchiveSnapshot(db, config, gatheringId) {
 export function registerAdminGatheringRoutes(router, { db, config }) {
   // 聚会工作台汇总（支持按 gatheringId 切换任意场次）
   router.get('/dashboard', (req, res) => {
+    archiveExpiredGatherings(db);
     const gatheringId = req.query.gatheringId ? Number(req.query.gatheringId) : null;
     let gathering = null;
     if (gatheringId && Number.isInteger(gatheringId) && gatheringId > 0) {
@@ -42,7 +48,14 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
     }
 
     const gatherings = db
-      .prepare('SELECT * FROM gatherings ORDER BY is_default DESC, id DESC')
+      .prepare(
+        `SELECT * FROM gatherings
+         ORDER BY
+           CASE WHEN event_date = '' THEN 0 ELSE 1 END ASC,
+           event_date DESC,
+           CASE WHEN event_time = '' THEN '23:59' ELSE event_time END DESC,
+           id DESC`
+      )
       .all()
       .map((g) =>
         formatGathering(g, {
@@ -95,13 +108,18 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
 
   // 聚会场次列表（附带本场赴约人数与组数）
   router.get('/gatherings', (_req, res) => {
+    archiveExpiredGatherings(db);
     const rows = db
       .prepare(
         `SELECT g.*,
           (SELECT COUNT(*) FROM orders o WHERE o.gathering_id = g.id AND o.status = 'active' AND o.rsvp_status = 'going') AS going_orders,
           (SELECT COALESCE(SUM(o.party_size), 0) FROM orders o WHERE o.gathering_id = g.id AND o.status = 'active' AND o.rsvp_status = 'going') AS going_people
          FROM gatherings g
-         ORDER BY g.is_default DESC, g.id DESC`
+         ORDER BY
+           CASE WHEN g.event_date = '' THEN 0 ELSE 1 END ASC,
+           g.event_date DESC,
+           CASE WHEN g.event_time = '' THEN '23:59' ELSE g.event_time END DESC,
+           g.id DESC`
       )
       .all();
 
@@ -163,10 +181,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
         );
 
       const newId = info.lastInsertRowid;
-      if (!body.issueNo) {
-        const autoIssue = `Vol.${String(newId).padStart(2, '0')}`;
-        db.prepare('UPDATE gatherings SET issue_no = ? WHERE id = ?').run(autoIssue, newId);
-      }
+      resequenceGatheringIssueNos(db);
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(newId);
     })();
 
@@ -230,6 +245,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
         db.prepare('DELETE FROM gathering_access WHERE gathering_id = ?').run(id);
       }
 
+      resequenceGatheringIssueNos(db);
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(id);
     })();
 
@@ -285,8 +301,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
           now
         );
       const newId = info.lastInsertRowid;
-      const autoIssue = `Vol.${String(newId).padStart(2, '0')}`;
-      db.prepare('UPDATE gatherings SET issue_no = ? WHERE id = ?').run(autoIssue, newId);
+      resequenceGatheringIssueNos(db);
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(newId);
     })();
 
@@ -310,14 +325,27 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
     const dictionaries = getSetting(db, 'dictionaries');
     const now = nowIso();
 
-    const nextKitchen = body.kitchenStatus ?? existing.kitchen_status;
-    const kitchenChanged = nextKitchen !== existing.kitchen_status;
-    const stage = dictionaries.kitchenStages.find((s) => s.key === nextKitchen);
-
+    const stages = dictionaries.kitchenStages || [];
+    let nextKitchen = body.kitchenStatus ?? existing.kitchen_status;
     let nextStatus = body.status ?? existing.status;
-    if (body.status === undefined && kitchenChanged && stage?.autoLockMenu && nextStatus === 'active') {
-      nextStatus = 'locked';
+
+    if (body.kitchenStatus !== undefined && body.status === undefined) {
+      const targetStage = stages.find((s) => s.key === nextKitchen);
+      if (nextKitchen !== existing.kitchen_status && targetStage?.autoLockMenu && nextStatus === 'active') {
+        nextStatus = 'locked';
+      }
+    } else if (body.status !== undefined && body.kitchenStatus === undefined) {
+      const currentStage = stages.find((s) => s.key === existing.kitchen_status);
+      if (nextStatus === 'locked' && !currentStage?.autoLockMenu) {
+        const lockStage = stages.find((s) => s.autoLockMenu);
+        if (lockStage) nextKitchen = lockStage.key;
+      } else if (nextStatus === 'active' && currentStage?.autoLockMenu) {
+        const openStage = stages.find((s) => !s.autoLockMenu);
+        if (openStage) nextKitchen = openStage.key;
+      }
     }
+
+    const kitchenChanged = nextKitchen !== existing.kitchen_status;
 
     const updated = db.transaction(() => {
       if (body.isDefault === true) {
@@ -382,6 +410,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
         }
       }
       db.prepare('DELETE FROM gatherings WHERE id = ?').run(id);
+      resequenceGatheringIssueNos(db);
     })();
 
     if (existing.cover_url) {

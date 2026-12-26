@@ -377,7 +377,7 @@ const dishColumns = [
   {
     title: '模式',
     key: 'countMode',
-    width: 90,
+    width: 108,
     render: (row) =>
       h(
         'span',

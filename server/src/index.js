@@ -6,10 +6,23 @@ import { loadConfig } from './config.js';
 import { createDatabase } from './db/index.js';
 import { createApp } from './app.js';
 import { createLocalBackupSnapshot } from './services/backup.js';
+import { archiveExpiredGatherings, resequenceGatheringIssueNos } from './services/queries.js';
 
 const config = loadConfig();
 const db = createDatabase(config.dbPath);
+archiveExpiredGatherings(db);
+resequenceGatheringIssueNos(db);
 const app = createApp({ config, db });
+
+// 每分钟自动扫描并归档已过聚会时间的场次（unref 避免阻断优雅停机）
+const archiveTimer = setInterval(() => {
+  try {
+    archiveExpiredGatherings(db);
+  } catch (err) {
+    console.warn('[micasa] auto archive check failed:', err.message);
+  }
+}, 60 * 1000);
+archiveTimer.unref();
 
 // 周期自动生成本地 SQLite 热备快照（每周一次，保留最近 5 份，unref 避免阻断优雅停机）
 const WEEKLY_BACKUP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -31,6 +44,7 @@ const server = app.listen(config.port, () => {
 function shutdown(signal) {
   console.log(`[micasa] received ${signal}, closing gracefully...`);
   if (backupTimer) clearInterval(backupTimer);
+  clearInterval(archiveTimer);
   server.close(() => {
     try {
       db.pragma('wal_checkpoint(TRUNCATE)');

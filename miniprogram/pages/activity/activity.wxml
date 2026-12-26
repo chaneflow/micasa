@@ -1,9 +1,9 @@
 <page-meta
-  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-color="{{pageBgColor}}"
   background-text-style="{{isNight ? 'light' : 'dark'}}"
   page-style="{{showTimePicker ? 'overflow: hidden;' : ''}}"
 />
-<view class="page-root {{isNight ? 'theme-night' : ''}}">
+<view class="page-root {{themeClass}}">
   <nav-bar
     showBack="{{true}}"
     overline="{{uiCopy.activityOverline || 'AFTER DINNER'}}"

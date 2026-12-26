@@ -89,7 +89,7 @@ test('full lifecycle: inviteToken, password invalidation, permanent dish count, 
       .send({
         issueNo: 'Vol.12',
         title: '冬日围炉家宴',
-        eventDate: '2026-12-20',
+        eventDate: '2027-01-20',
         eventTime: '18:30',
         announcement: '来家里喝热红酒',
         inviteCode: 'winter2026',
@@ -100,7 +100,7 @@ test('full lifecycle: inviteToken, password invalidation, permanent dish count, 
       .expect(201);
 
     const gathering = createGRes.body.data;
-    assert.equal(gathering.issueNo, 'Vol.12');
+    assert.match(gathering.issueNo, /^Vol\.\d{2,}$/);
     assert.ok(gathering.inviteToken);
 
     // 3. Two guests login and register (deferred signup exchanges pending token for formal token)
@@ -325,7 +325,7 @@ test('full lifecycle: inviteToken, password invalidation, permanent dish count, 
         issueNo: 'Vol.12',
         title: '冬日围炉家宴',
         coverUrl: '',
-        eventDate: '2026-12-20',
+        eventDate: '2027-01-20',
         eventTime: '18:30',
         announcement: '换了新口令',
         inviteCode: 'newcode999',
@@ -758,7 +758,7 @@ test('schedule privacy masking and spontaneous drop-in host approval workflow', 
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         title: '公开周末茶话会',
-        eventDate: '2026-12-24',
+        eventDate: '2027-01-24',
         eventTime: '15:00',
         inviteCode: '',
         status: 'active',
@@ -773,7 +773,7 @@ test('schedule privacy masking and spontaneous drop-in host approval workflow', 
       .send({
         title: '绝密生日惊喜派对',
         coverUrl: '/uploads/covers/secret.webp',
-        eventDate: '2026-12-25',
+        eventDate: '2027-01-25',
         eventTime: '19:30',
         inviteCode: 'vip2026',
         status: 'active',
@@ -825,7 +825,7 @@ test('schedule privacy masking and spontaneous drop-in host approval workflow', 
     assert.equal(maskedHome.body.data.gathering.title, '私密聚会');
     assert.equal(maskedHome.body.data.gathering.coverUrl, '');
     assert.equal(maskedHome.body.data.gathering.issueNo, '');
-    assert.equal(maskedHome.body.data.gathering.eventDate, '2026-12-25');
+    assert.equal(maskedHome.body.data.gathering.eventDate, '2027-01-25');
     assert.equal(maskedHome.body.data.gathering.eventTime, '19:30');
 
     const schedPriv = maskedHome.body.data.scheduleGatherings.find((s) => s.id === privateG.id);
@@ -992,7 +992,7 @@ test('WeChat openid unique identity isolates duplicate real names and auto-disam
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         title: '重名测试场次',
-        eventDate: '2026-12-26',
+        eventDate: '2027-01-26',
         eventTime: '18:30',
         inviteCode: '',
         status: 'active',
@@ -1152,7 +1152,7 @@ test('gathering and drop-in validation rejects non-existent calendar dates and i
     await request(ctx.app)
       .post('/api/admin/gatherings')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: '合法日期场次', eventDate: '2026-12-20', eventTime: '18:30' })
+      .send({ title: '合法日期场次', eventDate: '2027-01-20', eventTime: '18:30' })
       .expect(201);
 
     await request(ctx.app)
@@ -1438,6 +1438,118 @@ test('optimizations: guest inviteToken sharing, atomic checked-state, PUT auto-l
     }
     const keptFiles = fs.readdirSync(bDir).filter((f) => f.endsWith('.db'));
     assert.equal(keptFiles.length, 2);
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test('auto-archives expired active/locked gatherings and promotes next upcoming default', async () => {
+  const ctx = setupTestApp();
+  try {
+    const loginRes = await request(ctx.app)
+      .post('/api/admin/login')
+      .send({ password: 'secret-admin-pass' })
+      .expect(200);
+    const adminToken = loginRes.body.data.token;
+
+    // 创建一场已过期的默认场次与一场未来场次
+    const expiredRes = await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: '已过期聚会',
+        eventDate: '2020-01-01',
+        eventTime: '18:00',
+        status: 'active',
+        isDefault: true,
+      })
+      .expect(201);
+
+    const futureRes = await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: '未来聚会',
+        eventDate: '2099-01-01',
+        eventTime: '19:00',
+        status: 'active',
+        isDefault: false,
+      })
+      .expect(201);
+
+    const listRes = await request(ctx.app)
+      .get('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const expired = listRes.body.data.find((g) => g.id === expiredRes.body.data.id);
+    const future = listRes.body.data.find((g) => g.id === futureRes.body.data.id);
+
+    assert.equal(expired.status, 'archived');
+    assert.equal(expired.isDefault, false);
+    assert.equal(expired.kitchenStatus, 'finished');
+    assert.equal(future.status, 'active');
+    assert.equal(future.isDefault, true);
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test('auto-sequences gathering issueNo chronologically from Vol.01 and closes gaps on delete', async () => {
+  const ctx = setupTestApp();
+  try {
+    const loginRes = await request(ctx.app)
+      .post('/api/admin/login')
+      .send({ password: 'secret-admin-pass' })
+      .expect(200);
+    const adminToken = loginRes.body.data.token;
+
+    // 清空种子场次以便精确断言从 Vol.01 起连续编号
+    ctx.db.prepare('DELETE FROM gatherings').run();
+
+    const gLate = await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '第三场', eventDate: '2027-03-10', eventTime: '19:00', status: 'active' })
+      .expect(201);
+    const gEarly = await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '第一场', eventDate: '2027-01-10', eventTime: '18:00', status: 'active' })
+      .expect(201);
+    const gMid = await request(ctx.app)
+      .post('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: '第二场', eventDate: '2027-02-10', eventTime: '18:30', status: 'active' })
+      .expect(201);
+
+    const list1 = await request(ctx.app)
+      .get('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const map1 = new Map(list1.body.data.map((g) => [g.id, g.issueNo]));
+    assert.equal(map1.get(gEarly.body.data.id), 'Vol.01');
+    assert.equal(map1.get(gMid.body.data.id), 'Vol.02');
+    assert.equal(map1.get(gLate.body.data.id), 'Vol.03');
+    // 列表按聚会时间倒序展示：最新日期在最上，最早日期（Vol.01）在最下
+    assert.deepEqual(
+      list1.body.data.map((g) => g.issueNo),
+      ['Vol.03', 'Vol.02', 'Vol.01']
+    );
+
+    // 删除中间场次，后续期号自动顺延递补为 Vol.02
+    await request(ctx.app)
+      .delete(`/api/admin/gatherings/${gMid.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const list2 = await request(ctx.app)
+      .get('/api/admin/gatherings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const map2 = new Map(list2.body.data.map((g) => [g.id, g.issueNo]));
+    assert.equal(map2.get(gEarly.body.data.id), 'Vol.01');
+    assert.equal(map2.get(gLate.body.data.id), 'Vol.02');
   } finally {
     ctx.cleanup();
   }

@@ -1,9 +1,9 @@
 <page-meta
-  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-color="{{pageBgColor}}"
   background-text-style="{{isNight ? 'light' : 'dark'}}"
   page-style="{{showTimePicker ? 'overflow: hidden;' : ''}}"
 />
-<view class="page-root {{isNight ? 'theme-night' : ''}}">
+<view class="page-root {{themeClass}}">
   <nav-bar
     overline="{{gathering && !requiresInviteCode && gathering.issueNo ? (uiCopy.brandSubtitle + ' · ' + gathering.issueNo) : (uiCopy.brandSubtitle || 'Mi Casa')}}"
     scrolled="{{scrolled}}"
@@ -193,70 +193,81 @@
           </view>
         </block>
 
-        <!-- 3. 场次主卡（含 4:3 封面或纯色期号回退） -->
-        <view wx:if="{{secKey === 'gatheringCard'}}" class="card main-card">
-          <view class="cover-box">
+        <!-- 3. 场次海报 Hero（支持自定义封面图或胶片欢迎词渐变回退）+ 独立厨房进度卡 -->
+        <block wx:if="{{secKey === 'gatheringCard'}}">
+          <view class="hero-poster {{coverFullUrl ? 'has-cover' : 'is-typo'}}">
             <image
               wx:if="{{coverFullUrl}}"
-              class="cover-img"
+              class="hero-poster-img"
               src="{{coverFullUrl}}"
               mode="aspectFill"
             />
-            <view wx:else class="cover-fallback">
-              <text class="cover-fallback-issue">{{gathering.issueNo}}</text>
+            <view wx:if="{{coverFullUrl}}" class="hero-poster-scrim"></view>
+            <view wx:else class="hero-poster-glow"></view>
+
+            <view class="hero-poster-top">
+              <view class="hero-brand-mark">{{uiCopy.brandSubtitle || 'MI CASA'}}</view>
+              <view class="hero-glass-pill">
+                <text>{{gathering.issueNo}}</text>
+                <text wx:if="{{gathering.status === 'locked'}}"> · {{uiCopy.homeLockedBadge || '已锁菜'}}</text>
+                <text wx:elif="{{currentStageLabel}}"> · {{currentStageLabel}}</text>
+              </view>
+            </view>
+
+            <view class="hero-poster-bottom">
+              <view class="hero-date-overline">{{displayDate.md}} {{displayDate.weekday}} · {{gathering.eventTime || '时间待定'}}</view>
+              <view class="hero-headline">{{gathering.title}}</view>
+              <view wx:if="{{gathering.announcement}}" class="hero-sub">{{gathering.announcement}}</view>
+
+              <view class="hero-footer-row">
+                <view class="hero-guests" wx:if="{{confirmedGuests.length > 0}}">
+                  <view class="avatar-stack">
+                    <name-avatar
+                      wx:for="{{confirmedGuests}}"
+                      wx:key="userId"
+                      userId="{{item.userId}}"
+                      name="{{item.realName}}"
+                      size="56"
+                      stacked="{{index > 0}}"
+                    />
+                    <view wx:if="{{confirmedOverflow > 0}}" class="avatar-overflow">
+                      +{{confirmedOverflow}}
+                    </view>
+                  </view>
+                  <text class="hero-guest-count">{{confirmedPeopleTotal}} 位已赴约</text>
+                </view>
+                <view class="hero-guests" wx:else>
+                  <text class="hero-guest-count">快来做第一位登记的朋友</text>
+                </view>
+
+                <button
+                  class="hero-cta-pill"
+                  hover-class="btn-primary-hover"
+                  bindtap="goMainAction"
+                >{{myOrder ? (uiCopy.homeUpdateCta || '修改选择') : (uiCopy.homeMainCta || '挑几道想吃的')}}</button>
+              </view>
             </view>
           </view>
 
-          <view class="main-card-body">
-            <view class="t-h1">{{gathering.title}}</view>
-
-            <view class="date-row">
-              <text class="t-display date-md">{{displayDate.md}}</text>
-              <view class="date-meta">
-                <text class="t-body">{{displayDate.weekday}}</text>
-                <text class="t-caption">{{gathering.eventTime || '时间待定'}}</text>
+          <!-- 厨房实时进度条（独立柔底卡，受后台 kitchenProgress 开关控制） -->
+          <view class="kitchen-card" wx:if="{{sectionEnabledMap.kitchenProgress !== false && kitchenStages.length > 0}}">
+            <view class="kitchen-head">
+              <view>
+                <view class="kitchen-label">{{currentStageLabel}}</view>
+                <view wx:if="{{kitchenUpdatedClock}}" class="kitchen-time">{{kitchenUpdatedClock}} 更新</view>
               </view>
+              <view wx:if="{{gathering.status === 'locked'}}" class="tag tag-malt">{{uiCopy.homeLockedBadge || '已锁定菜单'}}</view>
+              <view wx:else class="tag tag-primary">{{currentStageIndex + 1}} / {{kitchenStages.length}}</view>
             </view>
-
-            <view class="guest-row" wx:if="{{confirmedGuests.length > 0}}">
-              <view class="avatar-stack">
-                <name-avatar
-                  wx:for="{{confirmedGuests}}"
-                  wx:key="userId"
-                  userId="{{item.userId}}"
-                  name="{{item.realName}}"
-                  size="60"
-                  stacked="{{index > 0}}"
-                />
-                <view wx:if="{{confirmedOverflow > 0}}" class="avatar-overflow">
-                  +{{confirmedOverflow}}
-                </view>
-              </view>
-              <text class="t-caption">共 {{confirmedPeopleTotal}} 位朋友已确认</text>
-            </view>
-            <view class="guest-row" wx:else>
-              <text class="t-caption">还没有朋友登记，快来做第一个</text>
-            </view>
-
-            <!-- 厨房进度条（位于场次主卡内底部，受后台 kitchenProgress 开关控制） -->
-            <view class="kitchen-box" wx:if="{{sectionEnabledMap.kitchenProgress !== false && kitchenStages.length > 0}}">
-              <view class="kitchen-head">
-                <view>
-                  <text class="kitchen-label">{{currentStageLabel}}</text>
-                  <text wx:if="{{kitchenUpdatedClock}}" class="kitchen-time"> · {{kitchenUpdatedClock}} 更新</text>
-                </view>
-                <view wx:if="{{gathering.status === 'locked'}}" class="tag tag-malt">{{uiCopy.homeLockedBadge || '已锁定菜单'}}</view>
-              </view>
-              <view class="kitchen-segments">
-                <view
-                  wx:for="{{kitchenStages}}"
-                  wx:key="key"
-                  class="kitchen-seg {{index < currentStageIndex ? 'is-done' : (index === currentStageIndex ? 'is-current' : '')}}"
-                ></view>
-              </view>
+            <view class="kitchen-segments">
+              <view
+                wx:for="{{kitchenStages}}"
+                wx:key="key"
+                class="kitchen-seg {{index < currentStageIndex ? 'is-done' : (index === currentStageIndex ? 'is-current' : '')}}"
+              ></view>
             </view>
           </view>
-        </view>
+        </block>
 
         <!-- 4. 个人状态条 -->
         <view

@@ -6,54 +6,111 @@
   font-display: swap;
 }
 
-:root {
-  --c-bg: #F5F0E8;
-  --c-card: #FDFBF7;
-  --c-ink: #3B3431;
-  --c-ink-2: #75695F;
-  --c-ink-3: #B8AEA5;
-  --c-line: #E8E0D5;
-  --c-mute: #D3CBC1;
-  --c-primary-fill: #A8644B;
-  --c-primary-text: #8F5440;
-  --c-primary-tint: #F3E9E2;
-  --c-sage-fill: #7F8F72;
-  --c-sage-text: #5A6B50;
-  --c-sage-tint: #EEEEE7;
-  --c-malt-fill: #C9A46C;
-  --c-malt-text: #85642F;
-  --c-malt-tint: #F7F1E6;
-  --c-mist-fill: #7D8C9C;
-  --c-mist-text: #56677A;
-  --c-mist-tint: #EEEEEC;
-  --c-rose-fill: #B98579;
-  --c-rose-text: #93564A;
-  --c-rose-tint: #F5EDE8;
+:root,
+html.palette-fuji {
+  --c-bg: #F9F7F2;
+  --c-card: #FFFFFF;
+  --c-surface: #F0EDE5;
+  --c-ink: #333531;
+  --c-ink-2: #757670;
+  --c-ink-3: #A6A59D;
+  --c-line: #E6E2D8;
+  --c-mute: #CFCBC0;
+  --c-primary-fill: #467A6E;
+  --c-primary-text: #3B6A5F;
+  --c-primary-tint: #E5F0EC;
+  --c-sage-fill: #598E80;
+  --c-sage-text: #3F6D61;
+  --c-sage-tint: #E6F0EC;
+  --c-malt-fill: #C5863C;
+  --c-malt-text: #926024;
+  --c-malt-tint: #F7ECDC;
+  --c-mist-fill: #527896;
+  --c-mist-text: #3E607A;
+  --c-mist-tint: #E8F0F6;
+  --c-rose-fill: #C26D5B;
+  --c-rose-text: #9A4E3F;
+  --c-rose-tint: #F8EAE6;
+}
+
+html.palette-kodak {
+  --c-bg: #FAF7F1;
+  --c-card: #FFFFFF;
+  --c-surface: #F2ECE1;
+  --c-ink: #3B3128;
+  --c-ink-2: #7E7163;
+  --c-ink-3: #AEA294;
+  --c-line: #E7DFD2;
+  --c-mute: #D4C9BA;
+  --c-primary-fill: #C5863C;
+  --c-primary-text: #A26A27;
+  --c-primary-tint: #F7ECDC;
+}
+
+html.palette-portra {
+  --c-bg: #F8F8F5;
+  --c-card: #FFFFFF;
+  --c-surface: #EEF0F0;
+  --c-ink: #2E363E;
+  --c-ink-2: #707B85;
+  --c-ink-3: #A1AAB2;
+  --c-line: #E2E6EA;
+  --c-mute: #C7CFD6;
+  --c-primary-fill: #527896;
+  --c-primary-text: #41637E;
+  --c-primary-tint: #E8F0F6;
 }
 
 html.theme-night {
-  --c-bg: #1C1917;
-  --c-card: #262220;
-  --c-ink: #EDE6DC;
-  --c-ink-2: #A89D94;
-  --c-ink-3: #6E645D;
-  --c-line: #3A3431;
-  --c-mute: #4A423D;
-  --c-primary-fill: #D08E72;
-  --c-primary-text: #D08E72;
-  --c-primary-tint: #3D2E27;
-  --c-sage-fill: #A3B396;
-  --c-sage-text: #A3B396;
-  --c-sage-tint: #343630;
-  --c-malt-fill: #D9B87F;
-  --c-malt-text: #D9B87F;
-  --c-malt-tint: #3E362B;
-  --c-mist-fill: #A3B2C2;
-  --c-mist-text: #A3B2C2;
-  --c-mist-tint: #33363A;
-  --c-rose-fill: #D4A195;
-  --c-rose-text: #D4A195;
-  --c-rose-tint: #3D322F;
+  --c-bg: #181C1B;
+  --c-card: #222726;
+  --c-surface: #2B312F;
+  --c-ink: #ECEAE4;
+  --c-ink-2: #A6ACA8;
+  --c-ink-3: #6E7672;
+  --c-line: #313836;
+  --c-mute: #454D4A;
+  --c-primary-fill: #76ADA1;
+  --c-primary-text: #8AC0B4;
+  --c-primary-tint: #263834;
+  --c-sage-fill: #84B8AA;
+  --c-sage-text: #94C5B8;
+  --c-sage-tint: #263834;
+  --c-malt-fill: #DDA25B;
+  --c-malt-text: #E5B273;
+  --c-malt-tint: #3B3022;
+  --c-mist-fill: #82A6C4;
+  --c-mist-text: #94B5D0;
+  --c-mist-tint: #263340;
+  --c-rose-fill: #D98B7A;
+  --c-rose-text: #E29B8C;
+  --c-rose-tint: #3D2B27;
+}
+
+html.palette-kodak.theme-night {
+  --c-bg: #1C1916;
+  --c-card: #26221E;
+  --c-surface: #312B26;
+  --c-ink: #EFE9E0;
+  --c-ink-2: #B0A597;
+  --c-ink-3: #756B60;
+  --c-line: #38322C;
+  --c-primary-fill: #DDA25B;
+  --c-primary-text: #E6B374;
+  --c-primary-tint: #3C3022;
+}
+
+html.palette-portra.theme-night {
+  --c-bg: #181C20;
+  --c-card: #22272D;
+  --c-surface: #2B323A;
+  --c-ink: #EAEFF4;
+  --c-ink-2: #A3B0BC;
+  --c-ink-3: #6C7885;
+  --c-line: #313840;
+  --c-primary-fill: #82A6C4;
+  --c-primary-text: #96B7D2;
+  --c-primary-tint: #263442;
 }
 
 * {
@@ -69,16 +126,17 @@ body {
 }
 
 .mi-overline {
-  font-family: MiSerif, Georgia, serif;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  color: var(--c-ink-2);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--c-primary-text);
   text-transform: uppercase;
 }
 
 .mi-display-num {
   font-size: 32px;
-  font-weight: 300;
+  font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   color: var(--c-ink);
@@ -96,18 +154,21 @@ body {
 .mi-page-title {
   margin: 4px 0 0;
   font-size: 24px;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--c-ink);
 }
 
 .mi-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
   font-size: 12px;
   line-height: 1.5;
-  font-weight: 500;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .mi-pill-rose {

@@ -6,7 +6,17 @@
 const { API_BASE_URL } = require('./utils/config');
 const { request, setToken, getToken } = require('./utils/request');
 const { mergeCopy, mergeModules, mergeDictionaries, DEFAULT_UI_COPY, DEFAULT_MODULE_CONFIG, DEFAULT_DICTIONARIES } = require('./utils/defaults');
-const { getStoredThemeMode, setStoredThemeMode, resolveIsNight, syncNativeChrome } = require('./utils/theme');
+const {
+  getStoredThemeMode,
+  setStoredThemeMode,
+  getStoredPalette,
+  setStoredPalette,
+  normalizePalette,
+  resolveIsNight,
+  getPageBgColor,
+  buildThemeClass,
+  syncNativeChrome,
+} = require('./utils/theme');
 
 const DEV_MOCK_OPENID_KEY = 'micasa_dev_mock_openid';
 
@@ -57,7 +67,10 @@ App({
     activeGathering: null,
     draftOrder: null,
     themeMode: 'light',
+    palette: 'fuji',
     isNight: false,
+    themeClass: 'palette-fuji',
+    pageBgColor: '#F9F7F2',
     navMetrics: {
       statusBarHeight: 20,
       navHeight: 44,
@@ -71,7 +84,7 @@ App({
   onLaunch(options) {
     this.initNavMetrics();
     this.captureInvite(options);
-    this.initTheme(getStoredThemeMode() || 'light');
+    this.initTheme(getStoredThemeMode() || 'light', getStoredPalette());
     this.loadEditorialFont();
 
     if (wx.onThemeChange) {
@@ -79,25 +92,30 @@ App({
         if (this.globalData.themeMode === 'system') {
           const isNight = res && res.theme === 'dark';
           this.globalData.isNight = isNight;
-          syncNativeChrome(isNight);
-          this.broadcastTheme(isNight, 'system');
+          this.globalData.themeClass = buildThemeClass(isNight, this.globalData.palette);
+          this.globalData.pageBgColor = getPageBgColor(isNight, this.globalData.palette);
+          syncNativeChrome(isNight, this.globalData.palette);
+          this.broadcastTheme(isNight, 'system', this.globalData.palette);
         }
       });
     }
   },
 
-  broadcastTheme(isNight, themeMode) {
+  broadcastTheme(isNight, themeMode, palette) {
+    const p = normalizePalette(palette || this.globalData.palette);
+    const themeClass = buildThemeClass(isNight, p);
+    const pageBgColor = getPageBgColor(isNight, p);
     const pages = getCurrentPages ? getCurrentPages() : [];
-    pages.forEach((p) => {
-      if (p && typeof p.setData === 'function') {
-        const patch = { isNight };
-        if (p.data && Object.prototype.hasOwnProperty.call(p.data, 'themeMode')) {
+    pages.forEach((pg) => {
+      if (pg && typeof pg.setData === 'function') {
+        const patch = { isNight, palette: p, themeClass, pageBgColor };
+        if (pg.data && Object.prototype.hasOwnProperty.call(pg.data, 'themeMode')) {
           patch.themeMode = themeMode;
         }
-        p.setData(patch);
+        pg.setData(patch);
       }
-      if (p && typeof p.getTabBar === 'function' && p.getTabBar()) {
-        p.getTabBar().syncState();
+      if (pg && typeof pg.getTabBar === 'function' && pg.getTabBar()) {
+        pg.getTabBar().syncState();
       }
     });
   },
@@ -140,11 +158,14 @@ App({
     });
   },
 
-  initTheme(mode) {
+  initTheme(mode, palette) {
     this.globalData.themeMode = mode || 'light';
+    this.globalData.palette = normalizePalette(palette || getStoredPalette());
     const isNight = resolveIsNight(this.globalData.themeMode);
     this.globalData.isNight = isNight;
-    syncNativeChrome(isNight);
+    this.globalData.themeClass = buildThemeClass(isNight, this.globalData.palette);
+    this.globalData.pageBgColor = getPageBgColor(isNight, this.globalData.palette);
+    syncNativeChrome(isNight, this.globalData.palette);
   },
 
   applyTheme(mode, persist) {
@@ -154,9 +175,25 @@ App({
     }
     const isNight = resolveIsNight(mode);
     this.globalData.isNight = isNight;
-    syncNativeChrome(isNight);
-    this.broadcastTheme(isNight, mode);
+    this.globalData.themeClass = buildThemeClass(isNight, this.globalData.palette);
+    this.globalData.pageBgColor = getPageBgColor(isNight, this.globalData.palette);
+    syncNativeChrome(isNight, this.globalData.palette);
+    this.broadcastTheme(isNight, mode, this.globalData.palette);
     return isNight;
+  },
+
+  applyPalette(palette, persist) {
+    const p = normalizePalette(palette);
+    this.globalData.palette = p;
+    if (persist) {
+      setStoredPalette(p);
+    }
+    const isNight = this.globalData.isNight;
+    this.globalData.themeClass = buildThemeClass(isNight, p);
+    this.globalData.pageBgColor = getPageBgColor(isNight, p);
+    syncNativeChrome(isNight, p);
+    this.broadcastTheme(isNight, this.globalData.themeMode, p);
+    return p;
   },
 
   syncRemoteConfig({ uiCopy, moduleConfig, dictionaries }) {

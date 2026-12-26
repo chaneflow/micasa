@@ -1,8 +1,8 @@
 <page-meta
-  background-color="{{isNight ? '#1C1917' : '#F5F0E8'}}"
+  background-color="{{pageBgColor}}"
   background-text-style="{{isNight ? 'light' : 'dark'}}"
 />
-<view class="page-root {{isNight ? 'theme-night' : ''}}">
+<view class="page-root {{themeClass}}">
   <nav-bar
     overline="{{uiCopy.profileOverline || 'PROFILE'}}"
     title="{{uiCopy.profileTitle || '我的'}}"
@@ -58,15 +58,30 @@
       </block>
     </view>
 
-    <!-- 外观主题切换（夜宴深色模式） -->
+    <!-- 外观主题切换（3 套胶片复古色系 + 日/夜宴模式） -->
     <view wx:if="{{controls.profileShowThemeSwitch}}" class="card section-card">
-      <view class="t-h3" style="margin-bottom: 20rpx;">{{uiCopy.profileThemeTitle || '外观主题'}}</view>
-      <view class="theme-switch-grid">
+      <view class="t-h3" style="margin-bottom: 18rpx;">{{uiCopy.profileThemeTitle || '胶片色系与外观'}}</view>
+
+      <view class="palette-grid">
+        <view
+          wx:for="{{filmPalettes}}"
+          wx:key="key"
+          class="palette-opt {{palette === item.key ? 'is-active' : ''}}"
+          data-palette="{{item.key}}"
+          bindtap="selectPalette"
+        >
+          <view class="palette-swatch" style="background-color: {{item.swatch}};"></view>
+          <view class="palette-name">{{item.label}}</view>
+          <view class="palette-desc">{{item.desc}}</view>
+        </view>
+      </view>
+
+      <view class="theme-switch-grid" style="margin-top: 20rpx;">
         <view
           class="theme-opt {{themeMode === 'light' ? 'is-active' : ''}}"
           data-mode="light"
           bindtap="selectThemeMode"
-        >日间燕麦米</view>
+        >日间相纸</view>
         <view
           class="theme-opt {{themeMode === 'night' ? 'is-active' : ''}}"
           data-mode="night"

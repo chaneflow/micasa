@@ -239,10 +239,8 @@ export const DEFAULT_DICTIONARIES = {
   etaOptions: ['准点到达', '提前半小时', '晚到半小时', '晚到一小时', '饭点后再来'],
   kitchenStages: [
     { key: 'received', label: '正在收集大家的口味', sortOrder: 1, autoLockMenu: false },
-    { key: 'shopping', label: '主人去买菜了', sortOrder: 2, autoLockMenu: true },
-    { key: 'cooking', label: '厨房已开火', sortOrder: 3, autoLockMenu: true },
-    { key: 'ready', label: '快开饭了', sortOrder: 4, autoLockMenu: true },
-    { key: 'finished', label: '谢谢你来', sortOrder: 5, autoLockMenu: true },
+    { key: 'shopping', label: '菜单已锁定', sortOrder: 2, autoLockMenu: true },
+    { key: 'finished', label: '谢谢你来做客', sortOrder: 3, autoLockMenu: true },
   ],
 };
 

@@ -13,6 +13,9 @@ const { getRsvpLabel, syncPageTabBar, setPageTabBarHidden } = require('../../uti
 Page({
   data: {
     isNight: false,
+    palette: 'fuji',
+    themeClass: 'palette-fuji',
+    pageBgColor: '#F9F7F2',
     scrolled: false,
     loading: true,
     loadError: false,
@@ -101,8 +104,13 @@ Page({
 
   onShow() {
     const app = getApp();
-    syncNativeChrome(app.globalData.isNight);
-    this.setData({ isNight: app.globalData.isNight });
+    syncNativeChrome(app.globalData.isNight, app.globalData.palette);
+    this.setData({
+      isNight: app.globalData.isNight,
+      palette: app.globalData.palette,
+      themeClass: app.globalData.themeClass,
+      pageBgColor: app.globalData.pageBgColor,
+    });
 
     syncPageTabBar(this, 0);
     setPageTabBarHidden(this, false);
@@ -223,7 +231,8 @@ Page({
       }
 
       const isNight = app.globalData.isNight;
-      syncNativeChrome(isNight);
+      const palette = app.globalData.palette;
+      syncNativeChrome(isNight, palette);
 
       const gathering = data.gathering;
       const stages = (app.globalData.dictionaries && app.globalData.dictionaries.kitchenStages) || [];
@@ -302,6 +311,9 @@ Page({
         loading: false,
         loadError: false,
         isNight,
+        palette,
+        themeClass: app.globalData.themeClass,
+        pageBgColor: app.globalData.pageBgColor,
         user: data.user,
         gathering,
         coverFullUrl: gathering && gathering.coverUrl && !requiresInviteCode ? resolveAssetUrl(gathering.coverUrl) : '',
