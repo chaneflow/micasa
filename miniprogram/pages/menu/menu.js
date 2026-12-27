@@ -14,6 +14,7 @@ Page({
     themeClass: 'palette-fuji',
     pageBgColor: '#F9F7F2',
     loading: true,
+    noGathering: false,
     gatheringId: null,
     gathering: null,
     isLocked: false,
@@ -54,6 +55,8 @@ Page({
     syncNativeChrome(app.globalData.isNight, app.globalData.palette);
     if (gid) {
       this.loadMenu(gid);
+    } else {
+      this.setData({ loading: false, noGathering: true, gathering: null });
     }
   },
 
@@ -90,6 +93,19 @@ Page({
     this.setData({ loading: true });
     try {
       const data = await request({ url: `/api/mini/gatherings/${gid}/menu` });
+      if (
+        !data.gathering ||
+        (data.gathering.status !== 'active' && data.gathering.status !== 'locked')
+      ) {
+        this.setData({
+          loading: false,
+          noGathering: true,
+          gathering: null,
+          tabs: [],
+          currentDishes: [],
+        });
+        return;
+      }
       const app = getApp();
       const copy = app.globalData.uiCopy;
       const controls = (app.globalData.moduleConfig && app.globalData.moduleConfig.controls) || {};
@@ -174,6 +190,7 @@ Page({
 
       this.setData({
         loading: false,
+        noGathering: false,
         gathering: data.gathering,
         isLocked: data.gathering && data.gathering.status === 'locked',
         tabs: lightTabs,
@@ -183,7 +200,7 @@ Page({
         selectedTotalCount: selectedList.length,
       });
     } catch (e) {
-      this.setData({ loading: false });
+      this.setData({ loading: false, noGathering: true, gathering: null });
     }
   },
 
@@ -289,6 +306,10 @@ Page({
   },
 
   toggleVote(e) {
+    if (this.data.noGathering || !this.data.gathering) {
+      wx.showToast({ title: '当前没有进行中的聚会，暂时无法点餐', icon: 'none' });
+      return;
+    }
     if (this.data.isLocked) {
       wx.showToast({ title: '已开始备菜，暂不可修改菜品', icon: 'none' });
       return;
@@ -320,6 +341,10 @@ Page({
   },
 
   changePortion(e) {
+    if (this.data.noGathering || !this.data.gathering) {
+      wx.showToast({ title: '当前没有进行中的聚会，暂时无法点餐', icon: 'none' });
+      return;
+    }
     if (this.data.isLocked) {
       wx.showToast({ title: '已开始备菜，暂不可修改菜品', icon: 'none' });
       return;
@@ -400,7 +425,15 @@ Page({
     this.applyDishSelectionPatch();
   },
 
+  goHome() {
+    wx.switchTab({ url: '/pages/home/home' });
+  },
+
   goNext() {
+    if (this.data.noGathering || !this.data.gathering) {
+      wx.showToast({ title: '当前没有进行中的聚会，暂时无法点餐', icon: 'none' });
+      return;
+    }
     const app = getApp();
     this._menuDirty = false;
     app.globalData.draftOrder = {

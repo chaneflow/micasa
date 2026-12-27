@@ -438,6 +438,8 @@ const copyGroups = [
       { key: 'wallOverline', label: '菜单墙英文 Overline' },
       { key: 'wallTitle', label: '菜单墙主标题' },
       { key: 'wallEmptyTip', label: '空菜单墙提示语' },
+      { key: 'wallNoGatheringTitle', label: '无聚会时菜单墙标题' },
+      { key: 'wallNoGatheringDesc', label: '无聚会时菜单墙说明' },
       { key: 'wallDishSectionTitle', label: '菜单墙菜品热度区标题' },
       { key: 'wallGuestSectionTitle', label: '菜单墙赴约嘉宾区标题' },
       { key: 'wallDeclinedCollapseTitle', label: '待定/缺席折叠区标题' },

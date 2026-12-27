@@ -72,6 +72,8 @@ const DEFAULT_UI_COPY = {
   wallOverline: 'TONIGHT',
   wallTitle: '今晚的餐桌',
   wallEmptyTip: '还没有人点菜，来做第一个吧',
+  wallNoGatheringTitle: '暂时还没有开放中的聚会',
+  wallNoGatheringDesc: '当前没有进行中的聚会场次，暂时无法点餐；等主人开席或发来邀请再来挑选吧',
   wallDishSectionTitle: '大家想吃的菜',
   wallGuestSectionTitle: '赴约的朋友',
   wallDeclinedCollapseTitle: '还在确认 / 这次来不了',

@@ -11,8 +11,8 @@
   <privacy-popup />
 
   <view class="container wall-body">
-    <!-- 顶部全员统计 -->
-    <view class="wall-hero">
+    <!-- 顶部全员统计（仅存在进行中聚会时展示） -->
+    <view wx:if="{{gathering}}" class="wall-hero">
       <view class="wall-hero-top">
         <view class="overline">{{uiCopy.wallOverline || 'TONIGHT'}}</view>
         <view wx:if="{{isLocked}}" class="tag tag-malt">{{uiCopy.homeLockedBadge || '已锁定菜单'}}</view>
@@ -44,16 +44,26 @@
       </view>
     </block>
 
-    <!-- 状态 2：全员尚无人提交 -->
-    <block wx:if="{{!loading && !loadError && !hasContent}}">
+    <!-- 无开放聚会 / 私密聚会未解锁状态（禁止点餐跳转） -->
+    <block wx:if="{{!loading && !loadError && !gathering}}">
+      <view class="card empty-wall">
+        <view class="overline">{{noGatheringReason === 'private' ? 'PRIVATE GATHERING' : 'MI CASA'}}</view>
+        <view class="t-h2" style="margin-top: 12rpx;">{{noGatheringReason === 'private' ? '当前聚会需口令解锁' : (uiCopy.wallNoGatheringTitle || '暂时还没有开放中的聚会')}}</view>
+        <view class="t-caption" style="margin-top: 16rpx; line-height: 1.6;">{{noGatheringReason === 'private' ? '请先返回首页输入邀请码解锁本场聚会，解锁后即可查看餐桌并点餐' : (uiCopy.wallNoGatheringDesc || '当前没有进行中的聚会场次，暂时无法点餐；等主人开席或发来邀请再来挑选吧')}}</view>
+        <button class="btn-secondary" style="margin-top: 40rpx;" bindtap="goHome">{{noGatheringReason === 'private' ? '返回首页输入口令' : '回到首页看看'}}</button>
+      </view>
+    </block>
+
+    <!-- 状态 2：本场全员尚无人提交 -->
+    <block wx:if="{{!loading && !loadError && gathering && !hasContent}}">
       <view class="card empty-wall">
         <view class="t-body" style="color: var(--c-ink-2);">{{isLocked ? '菜单已锁定，可以登记你的行程与到达时间' : (uiCopy.wallEmptyTip || '还没有人点菜，来做第一个吧')}}</view>
-        <button wx:if="{{gathering}}" class="btn-primary" style="margin-top: 36rpx;" bindtap="goEditMyOrder">{{isLocked ? '登记我的行程与人数' : (uiCopy.homeMainCta || '挑几道想吃的')}}</button>
+        <button class="btn-primary" style="margin-top: 36rpx;" bindtap="goEditMyOrder">{{isLocked ? '登记我的行程与人数' : (uiCopy.homeMainCta || '挑几道想吃的')}}</button>
       </view>
     </block>
 
     <!-- 状态 3：已有朋友提交回执 -->
-    <block wx:if="{{!loading && hasContent}}">
+    <block wx:if="{{!loading && gathering && hasContent}}">
       <!-- 本人尚未加入时的轻引导条 -->
       <view wx:if="{{gathering && !hasMyOrder}}" class="join-banner" bindtap="goEditMyOrder">
         <view class="join-banner-info">

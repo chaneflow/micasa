@@ -79,7 +79,9 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
         .get();
     }
     if (!gathering && isHost) {
-      gathering = db.prepare('SELECT * FROM gatherings ORDER BY id DESC LIMIT 1').get();
+      gathering = db
+        .prepare("SELECT * FROM gatherings WHERE status = 'draft' ORDER BY id DESC LIMIT 1")
+        .get();
     }
 
     // 2. 查询当前用户已授权场次集合、近期聚会排期（未授权私密场次严格脱敏）及临时起意状态

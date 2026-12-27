@@ -15,7 +15,7 @@
   <view wx:if="{{isLocked}}" class="locked-banner">{{uiCopy.menuLockedBanner}}</view>
 
   <!-- 顶部本地轻量搜索条 -->
-  <view wx:if="{{!loading && tabs.length > 0}}" class="menu-search-bar">
+  <view wx:if="{{!loading && !noGathering && tabs.length > 0}}" class="menu-search-bar">
     <view class="menu-search-box">
       <input
         class="menu-search-input"
@@ -32,6 +32,15 @@
   <view wx:if="{{loading}}" class="container" style="padding-top: 32rpx;">
     <view class="skeleton-block" style="height: 180rpx; margin-bottom: 24rpx;"></view>
     <view class="skeleton-block" style="height: 180rpx; margin-bottom: 24rpx;"></view>
+  </view>
+
+  <view wx:elif="{{noGathering || !gathering}}" class="container" style="padding-top: 80rpx;">
+    <view class="card" style="text-align: center; padding: 72rpx 40rpx;">
+      <view class="overline">MI CASA</view>
+      <view class="t-h2" style="margin-top: 12rpx;">{{uiCopy.wallNoGatheringTitle || '暂时还没有开放中的聚会'}}</view>
+      <view class="t-caption" style="margin-top: 16rpx; line-height: 1.6;">{{uiCopy.wallNoGatheringDesc || '当前没有进行中的聚会场次，暂时无法点餐；等主人开席或发来邀请再来挑选吧'}}</view>
+      <button class="btn-secondary" style="margin-top: 40rpx;" bindtap="goHome">回到首页看看</button>
+    </view>
   </view>
 
   <view wx:elif="{{tabs.length === 0}}" class="container" style="padding-top: 120rpx; text-align: center;">
@@ -139,7 +148,7 @@
   </view>
 
   <!-- 底部悬浮条：未选菜采用柔和奶白引导态，有选菜切换暖炭灰主态 -->
-  <view class="floating-bar {{selectedTotalCount === 0 ? 'is-empty' : ''}}">
+  <view wx:if="{{!loading && !noGathering && gathering}}" class="floating-bar {{selectedTotalCount === 0 ? 'is-empty' : ''}}">
     <view class="floating-left" bindtap="toggleCartSheet">
       <block wx:if="{{selectedTotalCount === 0}}">
         <view class="empty-bar-title">还没选菜</view>

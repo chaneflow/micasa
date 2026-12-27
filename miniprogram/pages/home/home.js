@@ -226,10 +226,17 @@ Page({
         dictionaries: data.dictionaries,
       });
 
-      if (data.gathering && !data.requiresInviteCode) {
+      const isOpenGathering =
+        data.gathering &&
+        !data.requiresInviteCode &&
+        (data.gathering.status === 'active' || data.gathering.status === 'locked');
+      if (isOpenGathering) {
         app.globalData.activeGatheringId = data.gathering.id;
         app.globalData.activeGathering = data.gathering;
         app.globalData.pendingInvite = null;
+      } else {
+        app.globalData.activeGatheringId = null;
+        app.globalData.activeGathering = null;
       }
 
       const isNight = app.globalData.isNight;
@@ -678,12 +685,19 @@ Page({
   goEntry(e) {
     const target = e.currentTarget.dataset.target;
     const g = this.data.gathering;
-    if (!g) return;
     if (target === 'wall') {
       wx.switchTab({ url: '/pages/wall/wall' });
-    } else if (target === 'profile') {
+      return;
+    }
+    if (target === 'profile') {
       wx.switchTab({ url: '/pages/profile/profile' });
-    } else if (target === 'activity') {
+      return;
+    }
+    if (!g || (g.status !== 'active' && g.status !== 'locked')) {
+      wx.showToast({ title: '当前没有进行中的聚会，暂时无法点餐', icon: 'none' });
+      return;
+    }
+    if (target === 'activity') {
       wx.navigateTo({ url: `/pages/activity/activity?gatheringId=${g.id}` });
     } else {
       wx.navigateTo({ url: `/pages/menu/menu?gatheringId=${g.id}` });
@@ -692,13 +706,19 @@ Page({
 
   goMainAction() {
     const g = this.data.gathering;
-    if (!g) return;
+    if (!g || (g.status !== 'active' && g.status !== 'locked')) {
+      wx.showToast({ title: '当前没有进行中的聚会，暂时无法点餐', icon: 'none' });
+      return;
+    }
     wx.navigateTo({ url: `/pages/menu/menu?gatheringId=${g.id}` });
   },
 
   goDecline() {
     const g = this.data.gathering;
-    if (!g) return;
+    if (!g || (g.status !== 'active' && g.status !== 'locked')) {
+      wx.showToast({ title: '当前没有进行中的聚会', icon: 'none' });
+      return;
+    }
     wx.navigateTo({ url: `/pages/activity/activity?gatheringId=${g.id}&presetRsvp=declined` });
   },
 

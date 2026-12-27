@@ -94,11 +94,20 @@ Page({
               dictionaries: home.dictionaries,
             });
             syncPageTabBar(this, 2);
-            if (home.gathering && !home.requiresInviteCode) {
+            if (
+              home.gathering &&
+              !home.requiresInviteCode &&
+              (home.gathering.status === 'active' || home.gathering.status === 'locked')
+            ) {
               gathering = home.gathering;
               gid = home.gathering.id;
               app.globalData.activeGathering = gathering;
               app.globalData.activeGatheringId = gid;
+            } else {
+              gathering = null;
+              gid = null;
+              app.globalData.activeGathering = null;
+              app.globalData.activeGatheringId = null;
             }
           }
         } catch (e) {}
