@@ -49,7 +49,8 @@ export function registerAdminSettingsRoutes(router, { db, config }) {
         targetCfg,
         'Mi Casa · Webhook 连通性测试',
         '这是一条来自「欢迎来到我家」管理后台的测试消息，收到即说明通知通道正常。',
-        { eventType: 'test', timestamp: nowIso() }
+        { eventType: 'test', timestamp: nowIso() },
+        { allowPrivate: Boolean(config?.allowPrivateWebhook) }
       );
       res.json({ code: 0, data: { sent: true, status: result.status } });
     })

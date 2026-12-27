@@ -82,7 +82,7 @@
                     <n-select
                       v-model:value="moduleConfig.defaultTheme"
                       :options="[
-                        { label: '日间燕麦米 (light)', value: 'light' },
+                        { label: '日间相纸 (light)', value: 'light' },
                         { label: '夜宴深色 (night)', value: 'night' },
                         { label: '跟随系统 (system)', value: 'system' },
                       ]"
@@ -271,7 +271,7 @@
 <script setup>
 /**
  * 前端配置中枢与系统运维视图
- * 统一管理首页区块与入口编排、15 项控件开关、5 类字典库、全站文案分组编辑与恢复、
+ * 统一管理首页区块与入口编排、19 项控件开关、5 类字典库、全站文案分组编辑与恢复、
  * Webhook 通知测试及 SQLite 在线热备份 ZIP 导出。
  */
 import { ref, computed, onMounted } from 'vue';
@@ -345,7 +345,7 @@ const copyGroups = [
   {
     title: '全局品牌与底部导航',
     fields: [
-      { key: 'brandTitle', label: '中文主标题（默认「欢迎来到我家」使用宋体艺术字）' },
+      { key: 'brandTitle', label: '中文主标题' },
       { key: 'brandSubtitle', label: '英文衬线品牌副标' },
       { key: 'tabHome', label: '底部导航 1（首页）' },
       { key: 'tabWall', label: '底部导航 2（今晚的餐桌）' },
@@ -353,16 +353,22 @@ const copyGroups = [
     ],
   },
   {
-    title: '来客首次登记与口令门禁',
+    title: '微信登录、首次登记与口令门禁',
     fields: [
+      { key: 'loginLead', label: '微信登录页顶部引导语' },
+      { key: 'loginWelcomeTitle', label: '微信登录卡片标题' },
+      { key: 'loginWelcomeDesc', label: '微信登录卡片说明' },
+      { key: 'loginSubmitBtn', label: '微信一键快速登录按钮' },
       { key: 'registerTitle', label: '登记页主标题' },
       { key: 'registerSubtitle', label: '登记页副标题' },
       { key: 'registerInputPlaceholder', label: '姓名输入框占位符' },
       { key: 'registerDietaryTitle', label: '常用忌口区标题' },
+      { key: 'registerDietaryNotePlaceholder', label: '常用忌口补充输入框占位符' },
       { key: 'registerPrivacyNotice', label: '实名用途与隐私说明' },
       { key: 'registerInviteRequiredTip', label: '强邀请制新客门禁提示语' },
       { key: 'registerSubmitBtn', label: '登记提交主按钮' },
       { key: 'inviteCodeTitle', label: '口令弹窗标题' },
+      { key: 'inviteCodeSubtitle', label: '口令弹窗副标题' },
       { key: 'inviteCodePlaceholder', label: '口令输入框占位符' },
       { key: 'inviteCodeSubmitBtn', label: '口令确认按钮' },
     ],
@@ -370,13 +376,17 @@ const copyGroups = [
   {
     title: '欢迎首页与分享卡片',
     fields: [
-      { key: 'homeMainCta', label: '首页底部主按钮（未提交态）' },
-      { key: 'homeUpdateCta', label: '首页底部主按钮（已提交态）' },
+      { key: 'homeHostBarTitle', label: '主人快捷面板顶栏标题' },
+      { key: 'homeMainCta', label: '首页主按钮（未提交态）' },
+      { key: 'homeUpdateCta', label: '首页主按钮（已提交态）' },
       { key: 'homeDeclineLink', label: '缺席留言弱链接文字' },
       { key: 'homeGuideOverline', label: '到家指南英文 Overline' },
       { key: 'homeGuideTitle', label: '到家指南标题' },
       { key: 'homeGuideNavBtn', label: '地图导航按钮文字' },
       { key: 'homeLockedBadge', label: '锁单状态标签文字' },
+      { key: 'homeEmptyGatheringTitle', label: '无开放聚会空状态主标题' },
+      { key: 'homeEmptyGatheringDesc', label: '无开放聚会空状态说明' },
+      { key: 'homeScheduleOverline', label: '首页近期排期英文 Overline' },
       { key: 'homeScheduleTitle', label: '首页近期排期区块标题' },
       { key: 'homeDropInBtn', label: '临时起意想来做客按钮文字' },
       { key: 'homeDropInTitle', label: '临时起意预约抽屉标题' },
@@ -393,6 +403,7 @@ const copyGroups = [
       { key: 'menuHotCategoryName', label: '聚合分类名称' },
       { key: 'menuUnavailableLabel', label: '停供菜品角标' },
       { key: 'menuLockedItemTip', label: '锁单态菜品控件替换提示' },
+      { key: 'menuSelectedPrefix', label: '底部悬浮条已选数量前缀' },
       { key: 'menuNextBtn', label: '悬浮条右侧按钮文字' },
       { key: 'menuEmptyTip', label: '菜单为空提示语' },
     ],
@@ -411,9 +422,13 @@ const copyGroups = [
       { key: 'dietarySectionTitle', label: '本场忌口区标题' },
       { key: 'customActivityTitle', label: '自由定制区标题' },
       { key: 'customActivityPlaceholder', label: '自由定制框占位符' },
+      { key: 'remarkTitle', label: '给主人留言区标题' },
+      { key: 'remarkPlaceholder', label: '赴约/待定留言输入框占位符' },
+      { key: 'declinedRemarkPlaceholder', label: '缺席祝福留言输入框占位符' },
       { key: 'submitCreateBtn', label: '首次提交主按钮' },
       { key: 'submitUpdateBtn', label: '二次修改主按钮' },
       { key: 'confirmSheetTitle', label: '提交成功抽屉标题' },
+      { key: 'confirmSheetSubtitle', label: '提交成功抽屉副标题说明' },
       { key: 'confirmSheetWallBtn', label: '提交成功抽屉跳转按钮' },
     ],
   },
@@ -423,6 +438,8 @@ const copyGroups = [
       { key: 'wallOverline', label: '菜单墙英文 Overline' },
       { key: 'wallTitle', label: '菜单墙主标题' },
       { key: 'wallEmptyTip', label: '空菜单墙提示语' },
+      { key: 'wallDishSectionTitle', label: '菜单墙菜品热度区标题' },
+      { key: 'wallGuestSectionTitle', label: '菜单墙赴约嘉宾区标题' },
       { key: 'wallDeclinedCollapseTitle', label: '待定/缺席折叠区标题' },
       { key: 'wallMyEditLink', label: '本人卡片修改链接文字' },
       { key: 'profileOverline', label: '我的页英文 Overline' },
@@ -430,16 +447,33 @@ const copyGroups = [
       { key: 'profileMyPlanTitle', label: '本场我的安排标题' },
       { key: 'profileThemeTitle', label: '外观主题区标题' },
       { key: 'profileHistoryTitle', label: '往期做客记录标题' },
+      { key: 'profileHistoryEmpty', label: '无往期做客记录空状态提示' },
       { key: 'profileCancelBtn', label: '取消赴约按钮文字' },
+      { key: 'profileHostBindTitle', label: '主人身份绑定入口文字' },
     ],
   },
 ];
 
+const mappedCopyKeySet = new Set(copyGroups.flatMap((g) => g.fields.map((f) => f.key)));
+
+/** 自动兜底尚未手工归组的扩展 ui_copy 字段，确保后台始终 100% 覆盖全部文案项 */
+const allCopyGroups = computed(() => {
+  const extraKeys = Object.keys(uiCopy.value || {}).filter((k) => !mappedCopyKeySet.has(k));
+  if (extraKeys.length === 0) return copyGroups;
+  return [
+    ...copyGroups,
+    {
+      title: '其他扩展文案',
+      fields: extraKeys.map((k) => ({ key: k, label: k })),
+    },
+  ];
+});
+
 /** 按关键词实时过滤文案分组与字段 */
 const filteredCopyGroups = computed(() => {
   const kw = copySearch.value.trim().toLowerCase();
-  if (!kw) return copyGroups;
-  return copyGroups
+  if (!kw) return allCopyGroups.value;
+  return allCopyGroups.value
     .map((group) => ({
       title: group.title,
       fields: group.fields.filter((f) => {

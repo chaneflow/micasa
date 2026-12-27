@@ -16,14 +16,19 @@ import {
   requireHostAuth,
 } from '../../middleware/auth.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
-import { HttpError, asyncHandler } from '../../middleware/errorHandler.js';
+import { HttpError, asyncHandler, parsePositiveId } from '../../middleware/errorHandler.js';
 import { code2Session } from '../../services/wxAuth.js';
 import {
-  generateInviteToken,
   verifyInviteToken,
   timingSafePasswordEquals,
 } from '../../services/inviteToken.js';
-import { formatUser, formatGathering, computeWxTag, resequenceGatheringIssueNos } from '../../services/queries.js';
+import {
+  formatUser,
+  formatGathering,
+  computeWxTag,
+  resequenceGatheringIssueNos,
+  resolveGatheringLifecycle,
+} from '../../services/queries.js';
 
 /** 校验新客登记携带的邀请凭证（inviteToken 或口令），匹配则返回授权场次 ID */
 function resolveInviteGateGathering(db, config, { gatheringId, inviteToken, inviteCode }) {
@@ -33,17 +38,9 @@ function resolveInviteGateGathering(db, config, { gatheringId, inviteToken, invi
       .prepare("SELECT * FROM gatherings WHERE id = ? AND status IN ('active', 'locked')")
       .get(gatheringId);
     if (g && g.invite_code) {
-      const fullToken = generateInviteToken(config.jwtSecret, g.id, g.invite_code);
-      const matched =
-        verifyInviteToken(config.jwtSecret, g.id, g.invite_code, inviteToken) ||
-        (inviteToken.length === 16 &&
-          fullToken.length >= 16 &&
-          verifyInviteToken(
-            config.jwtSecret,
-            g.id,
-            g.invite_code,
-            fullToken.slice(0, 16) === inviteToken ? fullToken : ''
-          ));
+      const matched = verifyInviteToken(config.jwtSecret, g.id, g.invite_code, inviteToken, {
+        allowScenePrefix: true,
+      });
       if (matched) return g.id;
     }
   }
@@ -274,13 +271,12 @@ export function registerMiniAuthRoutes(router, { db, config, authGuest }) {
   router.post('/host/gatherings', authGuest, requireHostAuth, (req, res) => {
     const body = hostGatheringWriteSchema.parse(req.body);
     const dictionaries = getSetting(db, 'dictionaries');
-    const kitchenStatus = body.kitchenStatus || dictionaries.kitchenStages[0]?.key || 'received';
-    const stage = dictionaries.kitchenStages.find((s) => s.key === kitchenStatus);
-
-    let nextStatus = body.status || 'active';
-    if (stage?.autoLockMenu && nextStatus === 'active') {
-      nextStatus = 'locked';
-    }
+    const { status: nextStatus, kitchenStatus } = resolveGatheringLifecycle({
+      existing: null,
+      status: body.status,
+      kitchenStatus: body.kitchenStatus,
+      kitchenStages: dictionaries.kitchenStages,
+    });
 
     const now = nowIso();
     const created = db.transaction(() => {
@@ -330,10 +326,7 @@ export function registerMiniAuthRoutes(router, { db, config, authGuest }) {
 
   // 小程序主人快捷修改场次、口令或播报厨房进度（改口令同事务清空旧授权）
   router.put('/host/gatherings/:id', authGuest, requireHostAuth, (req, res) => {
-    const gatheringId = Number(req.params.id);
-    if (!Number.isInteger(gatheringId) || gatheringId <= 0) {
-      throw new HttpError(400, 4001, '无效的场次编号');
-    }
+    const gatheringId = parsePositiveId(req.params.id, '场次编号');
     const existing = db.prepare('SELECT * FROM gatherings WHERE id = ?').get(gatheringId);
     if (!existing) {
       throw new HttpError(404, 4040, '聚会场次不存在');
@@ -343,27 +336,16 @@ export function registerMiniAuthRoutes(router, { db, config, authGuest }) {
     const dictionaries = getSetting(db, 'dictionaries');
     const now = nowIso();
 
-    const stages = dictionaries.kitchenStages || [];
-    let nextKitchenStatus = body.kitchenStatus ?? existing.kitchen_status;
-    let nextStatus = body.status ?? existing.status;
-
-    if (body.kitchenStatus !== undefined && body.status === undefined) {
-      const targetStage = stages.find((s) => s.key === nextKitchenStatus);
-      if (nextKitchenStatus !== existing.kitchen_status && targetStage?.autoLockMenu && nextStatus === 'active') {
-        nextStatus = 'locked';
-      }
-    } else if (body.status !== undefined && body.kitchenStatus === undefined) {
-      const currentStage = stages.find((s) => s.key === existing.kitchen_status);
-      if (nextStatus === 'locked' && !currentStage?.autoLockMenu) {
-        const lockStage = stages.find((s) => s.autoLockMenu);
-        if (lockStage) nextKitchenStatus = lockStage.key;
-      } else if (nextStatus === 'active' && currentStage?.autoLockMenu) {
-        const openStage = stages.find((s) => !s.autoLockMenu);
-        if (openStage) nextKitchenStatus = openStage.key;
-      }
-    }
-
-    const kitchenChanged = nextKitchenStatus !== existing.kitchen_status;
+    const {
+      status: nextStatus,
+      kitchenStatus: nextKitchenStatus,
+      kitchenChanged,
+    } = resolveGatheringLifecycle({
+      existing,
+      status: body.status,
+      kitchenStatus: body.kitchenStatus,
+      kitchenStages: dictionaries.kitchenStages,
+    });
 
     const nextInviteCode = body.inviteCode !== undefined ? body.inviteCode : existing.invite_code;
     const inviteCodeChanged = nextInviteCode !== existing.invite_code;

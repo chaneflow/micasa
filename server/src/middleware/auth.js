@@ -5,7 +5,7 @@
  */
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { HttpError } from './errorHandler.js';
+import { HttpError, parsePositiveId } from './errorHandler.js';
 
 /** 生成管理员密码短指纹，使修改 ADMIN_PASSWORD 后旧后台 JWT 即时失效且不波及来客凭证 */
 function computePasswordFingerprint(password) {
@@ -131,9 +131,11 @@ export function requireHostAuth(req, _res, next) {
 /** 校验目标场次存在且当前用户已通过口令授权（主人豁免口令检查） */
 export function requireGatheringAccess(db) {
   return (req, _res, next) => {
-    const gatheringId = Number(req.params.id);
-    if (!Number.isInteger(gatheringId) || gatheringId <= 0) {
-      return next(new HttpError(400, 4001, '无效的场次编号'));
+    let gatheringId;
+    try {
+      gatheringId = parsePositiveId(req.params.id, '场次编号');
+    } catch (err) {
+      return next(err);
     }
     const gathering = db.prepare('SELECT * FROM gatherings WHERE id = ?').get(gatheringId);
     if (!gathering) {

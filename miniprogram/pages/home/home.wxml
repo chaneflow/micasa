@@ -135,7 +135,7 @@
           class="host-bar"
         >
           <view class="host-bar-top">
-            <text class="overline">HOST TOOLS</text>
+            <text class="overline">{{uiCopy.homeHostBarTitle || '主人快捷面板'}}</text>
             <view class="host-bar-right">
               <text class="t-caption">{{gathering.issueNo}} · {{gathering.hasInviteCode ? ('口令 ' + gathering.inviteCode) : '免口令'}}</text>
               <view
@@ -608,7 +608,7 @@
           <view class="t-body">锁定菜单（采买备菜中）</view>
           <view class="t-caption">开启后客人不可再增删菜品，仍可修改到达时间与人数</view>
         </view>
-        <switch checked="{{hostForm.isLocked}}" color="#A8644B" data-field="isLocked" bindchange="onHostFormFieldChange" />
+        <switch checked="{{hostForm.isLocked}}" color="{{accentColor}}" data-field="isLocked" bindchange="onHostFormFieldChange" />
       </view>
       <button
         class="btn-primary"
@@ -625,6 +625,7 @@
     title="{{timePickerTitle}}"
     value="{{timePickerValue}}"
     isNight="{{isNight}}"
+    palette="{{palette}}"
     bind:close="closeHomeTimePicker"
     bind:confirm="onHomeTimeConfirm"
   />

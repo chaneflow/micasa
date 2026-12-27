@@ -58,15 +58,21 @@ Page({
   },
 
   onNameInput(e) {
-    this.setData({ realName: e.detail.value });
+    if (e && e.detail && typeof e.detail.value === 'string') {
+      this.setData({ realName: e.detail.value });
+    }
   },
 
   onNameFocus() {
     this.setData({ focused: true });
   },
 
-  onNameBlur() {
-    this.setData({ focused: false });
+  onNameBlur(e) {
+    const patch = { focused: false };
+    if (e && e.detail && typeof e.detail.value === 'string') {
+      patch.realName = e.detail.value;
+    }
+    this.setData(patch);
   },
 
   onNoteInput(e) {
@@ -91,8 +97,15 @@ Page({
     });
   },
 
-  async onSubmit() {
-    const realName = (this.data.realName || '').trim();
+  async onSubmit(e) {
+    const rawFormName =
+      e && e.detail && e.detail.value && typeof e.detail.value.realName === 'string'
+        ? e.detail.value.realName
+        : this.data.realName;
+    const realName = (rawFormName || '').trim();
+    if (realName !== this.data.realName) {
+      this.setData({ realName });
+    }
     if (realName.length < 2 || realName.length > 20) {
       wx.showToast({ title: '请输入 2 至 20 字的真实姓名或称呼', icon: 'none' });
       return;

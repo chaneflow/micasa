@@ -9,6 +9,11 @@ const DEFAULT_UI_COPY = {
   tabWall: '今晚的餐桌',
   tabProfile: '我的',
 
+  loginLead: '饭菜与老友都在等你，进来坐坐吧',
+  loginWelcomeTitle: '很高兴你来家里做客',
+  loginWelcomeDesc: '登录即可查看近期聚会排期，挑几道今天想吃的菜',
+  loginSubmitBtn: '微信一键快速登录',
+
   registerTitle: '怎么称呼你',
   registerSubtitle: '留个大家平时叫你的名字，方便主人接待与认人',
   registerInputPlaceholder: '输入真实姓名或常用称呼',

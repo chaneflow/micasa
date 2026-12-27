@@ -10,13 +10,13 @@
     <view class="login-hero">
       <view class="overline">{{uiCopy.brandSubtitle || 'Mi Casa'}}</view>
       <view class="brand-title-cn is-serif-brand">{{uiCopy.brandTitle || '欢迎来到我家'}}</view>
-      <view class="t-caption login-lead">饭菜与老友都在等你，进来坐坐吧</view>
+      <view class="t-caption login-lead">{{uiCopy.loginLead || '饭菜与老友都在等你，进来坐坐吧'}}</view>
     </view>
 
     <view class="card login-card">
       <view class="overline">WELCOME HOME</view>
-      <view class="t-h2" style="margin-top: 10rpx;">很高兴你来家里做客</view>
-      <view class="t-caption login-welcome-desc">登录即可查看近期聚会排期，挑几道今天想吃的菜</view>
+      <view class="t-h2" style="margin-top: 10rpx;">{{uiCopy.loginWelcomeTitle || '很高兴你来家里做客'}}</view>
+      <view class="t-caption login-welcome-desc">{{uiCopy.loginWelcomeDesc || '登录即可查看近期聚会排期，挑几道今天想吃的菜'}}</view>
 
       <view wx:if="{{hasPendingInvite}}" class="invite-hint-bar">
         <view class="tag tag-malt">已收到主人邀请</view>
@@ -28,7 +28,7 @@
         hover-class="btn-primary-hover"
         loading="{{loggingIn}}"
         bindtap="onWxLogin"
-      >微信一键快速登录</button>
+      >{{uiCopy.loginSubmitBtn || '微信一键快速登录'}}</button>
     </view>
   </view>
 </view>

@@ -11,14 +11,16 @@ import {
 import { HttpError, asyncHandler } from '../../middleware/errorHandler.js';
 import { generateInviteToken } from '../../services/inviteToken.js';
 import { generateWxaCode } from '../../services/wxAuth.js';
-import { safeDeleteUpload } from '../../services/imageProcessor.js';
 import { createLocalBackupSnapshot } from '../../services/backup.js';
 import {
   formatGathering,
   buildDashboardData,
   archiveExpiredGatherings,
   resequenceGatheringIssueNos,
+  invalidateArchiveCheckCache,
+  resolveGatheringLifecycle,
 } from '../../services/queries.js';
+import { deleteUploadIfUnreferenced } from './catalog.js';
 import { parsePositiveId } from './helpers.js';
 
 /** 场次归档后异步生成一份本地 DB 快照（保留最近 5 份，不阻塞响应） */
@@ -142,11 +144,12 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
   router.post('/gatherings', (req, res) => {
     const body = gatheringWriteSchema.parse(req.body);
     const dictionaries = getSetting(db, 'dictionaries');
-    const stage = dictionaries.kitchenStages.find((s) => s.key === body.kitchenStatus);
-    let nextStatus = body.status;
-    if (stage?.autoLockMenu && nextStatus === 'active') {
-      nextStatus = 'locked';
-    }
+    const { status: nextStatus, kitchenStatus: nextKitchenStatus } = resolveGatheringLifecycle({
+      existing: null,
+      status: body.status,
+      kitchenStatus: body.kitchenStatus,
+      kitchenStages: dictionaries.kitchenStages,
+    });
 
     const now = nowIso();
     const created = db.transaction(() => {
@@ -170,7 +173,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
           body.eventTime || '',
           body.announcement || '',
           body.inviteCode || '',
-          body.kitchenStatus,
+          nextKitchenStatus,
           now,
           nextStatus,
           body.isDefault ? 1 : 0,
@@ -205,12 +208,16 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
     const dictionaries = getSetting(db, 'dictionaries');
     const now = nowIso();
     const inviteCodeChanged = body.inviteCode !== existing.invite_code;
-    const kitchenChanged = body.kitchenStatus !== existing.kitchen_status;
-    const stage = dictionaries.kitchenStages.find((s) => s.key === body.kitchenStatus);
-    let nextStatus = body.status;
-    if (kitchenChanged && stage?.autoLockMenu && nextStatus === 'active') {
-      nextStatus = 'locked';
-    }
+    const {
+      status: nextStatus,
+      kitchenStatus: nextKitchenStatus,
+      kitchenChanged,
+    } = resolveGatheringLifecycle({
+      existing,
+      status: body.status,
+      kitchenStatus: body.kitchenStatus,
+      kitchenStages: dictionaries.kitchenStages,
+    });
     const oldCoverUrl = existing.cover_url;
 
     const updated = db.transaction(() => {
@@ -231,7 +238,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
         body.eventTime || '',
         body.announcement || '',
         body.inviteCode || '',
-        body.kitchenStatus,
+        nextKitchenStatus,
         kitchenChanged ? now : existing.kitchen_updated_at,
         nextStatus,
         body.isDefault ? 1 : 0,
@@ -253,12 +260,9 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
       triggerArchiveSnapshot(db, config, id);
     }
 
-    // 旧封面不再被任何场次引用时清理磁盘文件
+    // 旧封面不再被任何场次或菜品引用时清理磁盘文件
     if (oldCoverUrl && oldCoverUrl !== updated.cover_url) {
-      const stillUsed = db
-        .prepare('SELECT 1 FROM gatherings WHERE cover_url = ? LIMIT 1')
-        .get(oldCoverUrl);
-      if (!stillUsed) safeDeleteUpload(config.uploadsDir, oldCoverUrl);
+      deleteUploadIfUnreferenced(db, config.uploadsDir, oldCoverUrl);
     }
 
     res.json({
@@ -325,27 +329,16 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
     const dictionaries = getSetting(db, 'dictionaries');
     const now = nowIso();
 
-    const stages = dictionaries.kitchenStages || [];
-    let nextKitchen = body.kitchenStatus ?? existing.kitchen_status;
-    let nextStatus = body.status ?? existing.status;
-
-    if (body.kitchenStatus !== undefined && body.status === undefined) {
-      const targetStage = stages.find((s) => s.key === nextKitchen);
-      if (nextKitchen !== existing.kitchen_status && targetStage?.autoLockMenu && nextStatus === 'active') {
-        nextStatus = 'locked';
-      }
-    } else if (body.status !== undefined && body.kitchenStatus === undefined) {
-      const currentStage = stages.find((s) => s.key === existing.kitchen_status);
-      if (nextStatus === 'locked' && !currentStage?.autoLockMenu) {
-        const lockStage = stages.find((s) => s.autoLockMenu);
-        if (lockStage) nextKitchen = lockStage.key;
-      } else if (nextStatus === 'active' && currentStage?.autoLockMenu) {
-        const openStage = stages.find((s) => !s.autoLockMenu);
-        if (openStage) nextKitchen = openStage.key;
-      }
-    }
-
-    const kitchenChanged = nextKitchen !== existing.kitchen_status;
+    const {
+      status: nextStatus,
+      kitchenStatus: nextKitchen,
+      kitchenChanged,
+    } = resolveGatheringLifecycle({
+      existing,
+      status: body.status,
+      kitchenStatus: body.kitchenStatus,
+      kitchenStages: dictionaries.kitchenStages,
+    });
 
     const updated = db.transaction(() => {
       if (body.isDefault === true) {
@@ -366,6 +359,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
       return db.prepare('SELECT * FROM gatherings WHERE id = ?').get(id);
     })();
 
+    invalidateArchiveCheckCache(db);
     if (existing.status !== 'archived' && updated.status === 'archived') {
       triggerArchiveSnapshot(db, config, id);
     }
@@ -414,10 +408,7 @@ export function registerAdminGatheringRoutes(router, { db, config }) {
     })();
 
     if (existing.cover_url) {
-      const stillUsed = db
-        .prepare('SELECT 1 FROM gatherings WHERE cover_url = ? LIMIT 1')
-        .get(existing.cover_url);
-      if (!stillUsed) safeDeleteUpload(config.uploadsDir, existing.cover_url);
+      deleteUploadIfUnreferenced(db, config.uploadsDir, existing.cover_url);
     }
 
     res.json({ code: 0, data: { deleted: true, preserveCounts } });

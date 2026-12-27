@@ -4,9 +4,10 @@
 
 ## 仓库结构
 
+- `design/` 与 `scripts/gen-tokens.mjs`：全站 6 套胶片复古色系 × 日间相纸 / 夜宴深色双态视觉 Token 唯一数据源与自动生成/对比度/色相校验脚本。
 - `server/`：Node.js 22 + Express + SQLite (`better-sqlite3`) + Zod + `sharp` 后端服务，静态托管 `/admin`、`/uploads` 与 `/fonts/instrument-serif.woff2`。
-- `admin/`：Vue 3 + Vite + Naive UI 日/夜宴双主题管理后台，涵盖聚会工作台（手机单手买菜划勾与忌口碰撞）、场次、菜品/分类、活动、来客、到家指南与全量动态配置中枢。
-- `miniprogram/`：原生微信小程序（3 项自定义 TabBar、6 页面、日间燕麦米与夜宴深色双主题、Canvas 5:4 微信邀请分享卡片、隐私保护弹窗）。
+- `admin/`：Vue 3 + Vite + Naive UI 6 套胶片色系 × 日/夜宴双态管理后台，涵盖聚会工作台（手机单手买菜划勾、忌口碰撞与临时起意审批）、场次、菜品/分类、活动、来客、到家指南与全量动态配置/运维中枢。
+- `miniprogram/`：原生微信小程序（3 项自定义悬浮毛玻璃 TabBar、7 页面、6 套胶片复古色系与日/夜宴主题、Canvas 5:4 微信邀请分享卡片、内置隐私保护弹窗）。
 
 ## 本地开发与联调
 
@@ -50,6 +51,13 @@ cd admin
 npm run build
 ```
 
+若修改了 `design/tokens.json` 色值配置，需在仓库根目录重新生成双端色板产物并执行一致性与对比度校验：
+
+```bash
+node scripts/gen-tokens.mjs
+node scripts/gen-tokens.mjs --check
+```
+
 ### 4. 微信开发者工具联调
 
 1. 用微信开发者工具直接打开 `miniprogram/` 目录，并在项目设置中填入你的小程序 `AppID`（或在本地开启「不校验合法域名」）。
@@ -57,7 +65,7 @@ npm run build
 
 ## 飞牛 NAS Docker 部署
 
-1. 在宿主机目录准备 `.env` 文件，务必配置强随机 `JWT_SECRET`（>= 32 位）、自定义 `ADMIN_PASSWORD`、真实的 `WX_APPID` 与 `WX_APPSECRET`，并确保 `DEV_MOCK_WX=false`。
+1. 在宿主机目录准备 `.env` 文件，务必配置强随机 `JWT_SECRET`（>= 32 位）、自定义 `ADMIN_PASSWORD`、真实的 `WX_APPID` 与 `WX_APPSECRET`，并确保 `DEV_MOCK_WX=false`（可选按需配置 `TZ=Asia/Shanghai`、`WX_DROPIN_TMPL_ID` 或内网自建通知放行开关 `ALLOW_PRIVATE_WEBHOOK`）。
 2. 构建并启动容器：
 
 ```bash

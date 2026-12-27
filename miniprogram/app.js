@@ -1,7 +1,7 @@
 /**
  * 微信小程序全局应用入口
- * 负责启动邀请参数（pendingInvite）捕获、静默登录、Instrument Serif 字体加载、
- * 日/夜宴双主题管理与全站动态配置下发同步。
+ * 负责启动邀请参数（pendingInvite）捕获、显式微信快速登录与冷启动会话恢复、
+ * Instrument Serif 字体加载、6 套胶片色系 × 日/夜宴主题管理与全站动态配置同步。
  */
 const { API_BASE_URL } = require('./utils/config');
 const { request, setToken, getToken } = require('./utils/request');
@@ -14,6 +14,7 @@ const {
   normalizePalette,
   resolveIsNight,
   getPageBgColor,
+  getAccentColor,
   buildThemeClass,
   syncNativeChrome,
 } = require('./utils/theme');
@@ -80,6 +81,7 @@ App({
   },
 
   _loginPromise: null,
+  _remoteConfigSynced: false,
 
   onLaunch(options) {
     this.initNavMetrics();
@@ -105,12 +107,16 @@ App({
     const p = normalizePalette(palette || this.globalData.palette);
     const themeClass = buildThemeClass(isNight, p);
     const pageBgColor = getPageBgColor(isNight, p);
+    const accentColor = getAccentColor(isNight, p);
     const pages = getCurrentPages ? getCurrentPages() : [];
     pages.forEach((pg) => {
       if (pg && typeof pg.setData === 'function') {
         const patch = { isNight, palette: p, themeClass, pageBgColor };
         if (pg.data && Object.prototype.hasOwnProperty.call(pg.data, 'themeMode')) {
           patch.themeMode = themeMode;
+        }
+        if (pg.data && Object.prototype.hasOwnProperty.call(pg.data, 'accentColor')) {
+          patch.accentColor = accentColor;
         }
         pg.setData(patch);
       }
@@ -197,6 +203,7 @@ App({
   },
 
   syncRemoteConfig({ uiCopy, moduleConfig, dictionaries }) {
+    this._remoteConfigSynced = true;
     if (uiCopy) this.globalData.uiCopy = mergeCopy(uiCopy);
     if (moduleConfig) {
       this.globalData.moduleConfig = mergeModules(moduleConfig);

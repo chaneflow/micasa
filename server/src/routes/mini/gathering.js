@@ -7,9 +7,8 @@ import { nowIso, getAllSettings, parseJsonSafe } from '../../db/index.js';
 import { mergeModuleConfig } from '../../schemas/settings.js';
 import { verifyInviteCodeSchema } from '../../schemas/requests.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
-import { HttpError } from '../../middleware/errorHandler.js';
+import { HttpError, parsePositiveId } from '../../middleware/errorHandler.js';
 import {
-  generateInviteToken,
   verifyInviteToken,
   timingSafePasswordEquals,
 } from '../../services/inviteToken.js';
@@ -25,7 +24,10 @@ import {
 } from '../../services/queries.js';
 import { getLatestDropInForUser } from '../../services/dropIns.js';
 
-/** 返回带弱 ETag 的动态 JSON 响应，内容未变更时直接回 304 节省家宽上行 */
+/**
+ * 返回带弱 ETag 的动态 JSON 响应，内容未变更时直接回 304 节省家宽上行；
+ * 支持传入独立 hashTarget 以忽略如 syncedAt 等每次请求自增的非业务时间戳字段。
+ */
 function sendJsonWithEtag(req, res, data, hashTarget = data) {
   const hashSource = hashTarget === data ? null : JSON.stringify(hashTarget);
   const body = JSON.stringify({ code: 0, data });
@@ -175,17 +177,13 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
         hasAccess = true;
       } else if (inviteToken) {
         // 兼容分享卡片 24 位凭证与小程序码 scene 16 位截断凭证
-        const fullToken = generateInviteToken(config.jwtSecret, gathering.id, gathering.invite_code);
-        const tokenMatched =
-          verifyInviteToken(config.jwtSecret, gathering.id, gathering.invite_code, inviteToken) ||
-          (inviteToken.length === 16 &&
-            fullToken.length >= 16 &&
-            verifyInviteToken(
-              config.jwtSecret,
-              gathering.id,
-              gathering.invite_code,
-              fullToken.slice(0, 16) === inviteToken ? fullToken : ''
-            ));
+        const tokenMatched = verifyInviteToken(
+          config.jwtSecret,
+          gathering.id,
+          gathering.invite_code,
+          inviteToken,
+          { allowScenePrefix: true }
+        );
         if (tokenMatched) {
           db.prepare(
             'INSERT OR IGNORE INTO gathering_access (gathering_id, user_id, verified_at) VALUES (?, ?, ?)'
@@ -303,10 +301,7 @@ export function registerMiniGatheringRoutes(router, { db, config, authGuest, che
 
   // 手动输入聚会口令校验并写入 gathering_access
   router.post('/gatherings/:id/verify-code', authGuest, inviteCodeLimiter, (req, res) => {
-    const gatheringId = Number(req.params.id);
-    if (!Number.isInteger(gatheringId) || gatheringId <= 0) {
-      throw new HttpError(400, 4001, '无效的场次编号');
-    }
+    const gatheringId = parsePositiveId(req.params.id, '场次编号');
     const gathering = db.prepare('SELECT * FROM gatherings WHERE id = ?').get(gatheringId);
     if (!gathering || (gathering.status === 'draft' && req.user.is_host !== 1)) {
       throw new HttpError(404, 4040, '聚会场次不存在');

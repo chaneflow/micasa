@@ -6,14 +6,14 @@ import { nowIso } from '../../db/index.js';
 import { dropInCreateSchema, dropInReviewSchema } from '../../schemas/requests.js';
 import { requireHostAuth } from '../../middleware/auth.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
-import { HttpError } from '../../middleware/errorHandler.js';
+import { HttpError, parsePositiveId } from '../../middleware/errorHandler.js';
 import { dispatchDropInWebhook } from '../../services/webhook.js';
-import { sendDropInSubscribeMessage } from '../../services/wxAuth.js';
 import {
   formatDropIn,
   listAllDropIns,
   getDropInById,
   reviewDropInTx,
+  notifyDropInReviewed,
 } from '../../services/dropIns.js';
 
 export function registerMiniDropInRoutes(router, { db, config, authGuest }) {
@@ -56,7 +56,7 @@ export function registerMiniDropInRoutes(router, { db, config, authGuest }) {
       .prepare("SELECT id FROM drop_in_requests WHERE user_id = ? AND status = 'pending' LIMIT 1")
       .get(req.user.id);
     if (pending) {
-      throw new HttpError(409, 4092, '你已有一条待主人确认的申请，请等待回复或先撤回后再提交');
+      throw new HttpError(409, 4096, '你已有一条待主人确认的申请，请等待回复或先撤回后再提交');
     }
 
     const now = nowIso();
@@ -79,33 +79,34 @@ export function registerMiniDropInRoutes(router, { db, config, authGuest }) {
 
     const created = getDropInById(db, Number(info.lastInsertRowid));
 
-    dispatchDropInWebhook(db, {
-      requestId: created.id,
-      guestName: req.user.real_name || '朋友',
-      desiredDate: created.desiredDate,
-      desiredTime: created.desiredTime,
-      partySize: created.partySize,
-      message: created.message,
-    });
+    dispatchDropInWebhook(
+      db,
+      {
+        requestId: created.id,
+        guestName: req.user.real_name || '朋友',
+        desiredDate: created.desiredDate,
+        desiredTime: created.desiredTime,
+        partySize: created.partySize,
+        message: created.message,
+      },
+      config
+    );
 
     res.status(201).json({ code: 0, data: created });
   });
 
   // 客人撤回本人尚未审批的临时起意申请
   router.delete('/drop-ins/:id', authGuest, (req, res) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new HttpError(400, 4001, '无效的申请编号');
-    }
+    const id = parsePositiveId(req.params.id, '申请编号');
 
     const row = db
       .prepare('SELECT id, user_id, status FROM drop_in_requests WHERE id = ?')
       .get(id);
     if (!row || row.user_id !== req.user.id) {
-      throw new HttpError(404, 4040, '申请不存在');
+      throw new HttpError(404, 4047, '临时做客申请不存在');
     }
     if (row.status !== 'pending') {
-      throw new HttpError(409, 4091, '该申请已由主人处理，无法撤回');
+      throw new HttpError(409, 4097, '该申请已由主人处理，无法撤回');
     }
 
     db.prepare('DELETE FROM drop_in_requests WHERE id = ?').run(id);
@@ -119,25 +120,10 @@ export function registerMiniDropInRoutes(router, { db, config, authGuest }) {
 
   // 主人端快速审批临时起意申请
   router.post('/host/drop-ins/:id/review', authGuest, requireHostAuth, (req, res) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new HttpError(400, 4001, '无效的申请编号');
-    }
+    const id = parsePositiveId(req.params.id, '申请编号');
     const payload = dropInReviewSchema.parse(req.body);
     const result = reviewDropInTx(db, { id, payload });
-    if (config?.wxDropInTmplId && result?.request) {
-      const userRow = db
-        .prepare('SELECT openid FROM users WHERE id = ?')
-        .get(result.request.userId);
-      sendDropInSubscribeMessage(config, {
-        openid: userRow?.openid,
-        status: result.request.status,
-        gatheringTitle: result.request.gatheringTitle,
-        desiredDate: result.request.desiredDate,
-        desiredTime: result.request.desiredTime,
-        hostReply: result.request.hostReply,
-      }).catch((err) => console.warn('[wx subscribe] host review notify failed:', err.message));
-    }
+    notifyDropInReviewed(db, config, result);
     res.json({ code: 0, data: result });
   });
 }

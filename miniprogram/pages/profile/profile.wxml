@@ -60,7 +60,7 @@
 
     <!-- 外观主题切换（6 套胶片复古色系 + 日/夜宴模式） -->
     <view wx:if="{{controls.profileShowThemeSwitch}}" class="card section-card">
-      <view class="t-h3" style="margin-bottom: 18rpx;">{{uiCopy.profileThemeTitle || '胶片色系与外观'}}</view>
+      <view class="t-h3" style="margin-bottom: 18rpx;">{{uiCopy.profileThemeTitle || '外观主题'}}</view>
 
       <view class="palette-grid">
         <view
@@ -129,54 +129,59 @@
   <!-- 编辑个人资料抽屉 -->
   <view wx:if="{{showEditSheet}}" class="sheet-mask" bindtap="closeEditSheet">
     <view class="sheet-panel" catchtap="true">
-      <view class="sheet-handle"></view>
-      <view class="t-h2" style="margin-bottom: 28rpx;">编辑个人资料</view>
-      <view class="t-caption" style="margin-bottom: 8rpx;">真实姓名或常用称呼</view>
-      <input
-        class="sheet-input {{controls.profileAllowEditName === false && !(user && user.isHost) ? 'is-disabled' : ''}}"
-        type="nickname"
-        maxlength="20"
-        cursor-spacing="120"
-        disabled="{{controls.profileAllowEditName === false && !(user && user.isHost)}}"
-        value="{{editName}}"
-        bindinput="onEditNameInput"
-      />
-      <view
-        wx:if="{{controls.profileAllowEditName === false && !(user && user.isHost)}}"
-        class="t-caption"
-        style="margin-top: 8rpx; color: var(--c-malt-text);"
-      >已开启实名锁定，如需修改姓名请联系主人</view>
-
-      <view class="t-caption" style="margin: 28rpx 0 12rpx;">常用忌口</view>
-      <view class="chip-wrap">
+      <form bindsubmit="saveProfile">
+        <view class="sheet-handle"></view>
+        <view class="t-h2" style="margin-bottom: 28rpx;">编辑个人资料</view>
+        <view class="t-caption" style="margin-bottom: 8rpx;">真实姓名或常用称呼</view>
+        <input
+          class="sheet-input {{controls.profileAllowEditName === false && !(user && user.isHost) ? 'is-disabled' : ''}}"
+          type="nickname"
+          name="editName"
+          maxlength="20"
+          cursor-spacing="120"
+          disabled="{{controls.profileAllowEditName === false && !(user && user.isHost)}}"
+          value="{{editName}}"
+          bindinput="onEditNameInput"
+          bindchange="onEditNameInput"
+          bindblur="onEditNameBlur"
+        />
         <view
-          wx:for="{{dietaryOptions}}"
-          wx:key="*this"
-          class="opt-chip {{editTagMap[item] ? 'is-rose' : ''}}"
-          data-tag="{{item}}"
-          bindtap="toggleEditTag"
-        >
-          <text wx:if="{{editTagMap[item]}}">✓ </text>
-          <text>{{item}}</text>
+          wx:if="{{controls.profileAllowEditName === false && !(user && user.isHost)}}"
+          class="t-caption"
+          style="margin-top: 8rpx; color: var(--c-malt-text);"
+        >已开启实名锁定，如需修改姓名请联系主人</view>
+
+        <view class="t-caption" style="margin: 28rpx 0 12rpx;">常用忌口</view>
+        <view class="chip-wrap">
+          <view
+            wx:for="{{dietaryOptions}}"
+            wx:key="*this"
+            class="opt-chip {{editTagMap[item] ? 'is-rose' : ''}}"
+            data-tag="{{item}}"
+            bindtap="toggleEditTag"
+          >
+            <text wx:if="{{editTagMap[item]}}">✓ </text>
+            <text>{{item}}</text>
+          </view>
         </view>
-      </view>
 
-      <input
-        class="sheet-input"
-        style="margin-top: 20rpx;"
-        maxlength="120"
-        cursor-spacing="140"
-        placeholder="补充忌口说明（选填）"
-        value="{{editNote}}"
-        bindinput="onEditNoteInput"
-      />
+        <input
+          class="sheet-input"
+          style="margin-top: 20rpx;"
+          maxlength="200"
+          cursor-spacing="140"
+          placeholder="补充忌口说明（选填）"
+          value="{{editNote}}"
+          bindinput="onEditNoteInput"
+        />
 
-      <button
-        class="btn-primary"
-        style="margin-top: 36rpx;"
-        loading="{{savingProfile}}"
-        bindtap="saveProfile"
-      >保存资料</button>
+        <button
+          class="btn-primary"
+          style="margin-top: 36rpx;"
+          loading="{{savingProfile}}"
+          form-type="submit"
+        >保存资料</button>
+      </form>
     </view>
   </view>
 

@@ -125,12 +125,28 @@ function parseGatheringTimestamp(eventDate, eventTime) {
   return Number.isNaN(ts) ? null : ts;
 }
 
+const ARCHIVE_THROTTLE_MS = 15_000;
+const lastArchiveCheckMap = new WeakMap();
+
+/** 场次写入或时间变更后重置自动归档节流时间戳，确保过期日期即时生效 */
+export function invalidateArchiveCheckCache(db) {
+  lastArchiveCheckMap.delete(db);
+}
+
 /**
  * 自动归档聚会时间早于当前真实时间的进行中场次（active / locked）
  * 若被归档场次为默认首页场次，自动顺延下一场最近未过期的进行中场次为默认场次。
  */
-export function archiveExpiredGatherings(db, nowDate = new Date()) {
-  const nowTs = nowDate.getTime();
+export function archiveExpiredGatherings(db, nowDate = null) {
+  const isCustomClock = nowDate instanceof Date;
+  const nowTs = isCustomClock ? nowDate.getTime() : Date.now();
+  if (!isCustomClock) {
+    const lastChecked = lastArchiveCheckMap.get(db) || 0;
+    if (nowTs - lastChecked < ARCHIVE_THROTTLE_MS) {
+      return [];
+    }
+    lastArchiveCheckMap.set(db, nowTs);
+  }
   const candidates = db
     .prepare(
       "SELECT id, event_date, event_time, is_default FROM gatherings WHERE status IN ('active', 'locked') AND event_date != ''"
@@ -184,6 +200,7 @@ export function archiveExpiredGatherings(db, nowDate = new Date()) {
  * 有日期场次按 event_date ASC、event_time ASC（空时间按 23:59）排序；未定日期场次排在末尾按 id ASC 顺延。
  */
 export function resequenceGatheringIssueNos(db) {
+  invalidateArchiveCheckCache(db);
   const rows = db
     .prepare(
       `SELECT id, issue_no FROM gatherings
@@ -206,6 +223,83 @@ export function resequenceGatheringIssueNos(db) {
 }
 
 /**
+ * 统一解析聚会场次 status 与 kitchen_status 的双向联动关系
+ * 保证后台创建/编辑/快捷状态切换与小程序主人端建局/编辑 5 处入口行为完全自洽：
+ * 1. 新建或切至标记了 autoLockMenu 的厨房进度时，处于 active 的场次自动转为 locked；
+ * 2. 将已锁单（或归档重开）场次显式改为 active 且未指定新进度时，若原进度含 autoLockMenu，自动回退至首个开放收集阶段；
+ * 3. 将开放中场次显式改为 locked 且未指定新进度时，若原进度未锁单，自动推进至首个 autoLockMenu 阶段。
+ */
+export function resolveGatheringLifecycle({ existing = null, status, kitchenStatus, kitchenStages = [] }) {
+  const stages = Array.isArray(kitchenStages) ? kitchenStages : [];
+  const defaultOpenKey = stages.find((s) => !s.autoLockMenu)?.key || stages[0]?.key || 'received';
+  const defaultLockKey = stages.find((s) => s.autoLockMenu)?.key || null;
+
+  if (!existing) {
+    let nextKitchenStatus = kitchenStatus || defaultOpenKey;
+    let nextStatus = status || 'active';
+    const targetStage = stages.find((s) => s.key === nextKitchenStatus);
+    if (nextStatus === 'active' && targetStage?.autoLockMenu) {
+      if (kitchenStatus !== undefined) {
+        nextStatus = 'locked';
+      } else {
+        nextKitchenStatus = defaultOpenKey;
+      }
+    } else if (nextStatus === 'locked' && !targetStage?.autoLockMenu && defaultLockKey && kitchenStatus === undefined) {
+      nextKitchenStatus = defaultLockKey;
+    }
+    return {
+      status: nextStatus,
+      kitchenStatus: nextKitchenStatus,
+      kitchenChanged: true,
+    };
+  }
+
+  const statusChanged = status !== undefined && status !== existing.status;
+  const kitchenExplicitlyChanged = kitchenStatus !== undefined && kitchenStatus !== existing.kitchen_status;
+  let nextStatus = status ?? existing.status;
+  let nextKitchenStatus = kitchenStatus ?? existing.kitchen_status;
+
+  if (kitchenExplicitlyChanged) {
+    const targetStage = stages.find((s) => s.key === nextKitchenStatus);
+    if (nextStatus === 'active' && targetStage?.autoLockMenu) {
+      nextStatus = 'locked';
+    } else if (!statusChanged && nextStatus === 'locked' && targetStage && !targetStage.autoLockMenu) {
+      nextStatus = 'active';
+    }
+  } else if (statusChanged) {
+    const curStage = stages.find((s) => s.key === nextKitchenStatus);
+    if (nextStatus === 'locked' && !curStage?.autoLockMenu && defaultLockKey) {
+      nextKitchenStatus = defaultLockKey;
+    } else if (nextStatus === 'active' && curStage?.autoLockMenu) {
+      nextKitchenStatus = defaultOpenKey;
+    }
+  } else {
+    const curStage = stages.find((s) => s.key === nextKitchenStatus);
+    if (nextStatus === 'active' && curStage?.autoLockMenu && status === undefined) {
+      nextStatus = 'locked';
+    }
+  }
+
+  return {
+    status: nextStatus,
+    kitchenStatus: nextKitchenStatus,
+    kitchenChanged: nextKitchenStatus !== existing.kitchen_status,
+  };
+}
+
+/** 判断目标场次当前是否处于菜单锁定状态（兼容显式 locked 状态与 autoLockMenu 厨房进度阶段） */
+export function isGatheringMenuLocked(db, gathering) {
+  if (!gathering) return false;
+  if (gathering.status === 'locked') return true;
+  if (gathering.status === 'active' && gathering.kitchen_status) {
+    const dictionaries = getSetting(db, 'dictionaries');
+    const stage = (dictionaries.kitchenStages || []).find((s) => s.key === gathering.kitchen_status);
+    if (stage?.autoLockMenu) return true;
+  }
+  return false;
+}
+
+/**
  * 查询全部菜品并计算永久登场去重场次与本场热度
  * 永久场次口径：base_gathering_count + COUNT(DISTINCT active & going gathering_id)
  */
@@ -217,16 +311,18 @@ export function getDishesWithStats(db, { gatheringId = null, includeUnavailable 
         d.*,
         c.name AS category_name,
         c.sort_order AS category_sort_order,
-        (
-          SELECT COUNT(DISTINCT o.gathering_id)
-          FROM order_items oi
-          INNER JOIN orders o ON o.id = oi.order_id
-          WHERE oi.dish_id = d.id
-            AND o.status = 'active'
-            AND o.rsvp_status = 'going'
-        ) AS db_gathering_count
+        COALESCE(stats.db_gathering_count, 0) AS db_gathering_count
        FROM dishes d
        INNER JOIN categories c ON c.id = d.category_id
+       LEFT JOIN (
+         SELECT oi.dish_id, COUNT(DISTINCT o.gathering_id) AS db_gathering_count
+         FROM order_items oi
+         INNER JOIN orders o ON o.id = oi.order_id
+         WHERE oi.dish_id IS NOT NULL
+           AND o.status = 'active'
+           AND o.rsvp_status = 'going'
+         GROUP BY oi.dish_id
+       ) stats ON stats.dish_id = d.id
        ${whereClause}
        ORDER BY c.sort_order ASC, c.id ASC, d.sort_order ASC, d.id ASC`
     )
@@ -355,6 +451,16 @@ export function getOrderWithItems(db, orderRow) {
   return formatOrderRow(orderRow, itemsMap.get(orderRow.id) || []);
 }
 
+/** 批量组装多条回执及其菜品明细（一次 IN 查询消除列表场景 1+N 查询） */
+export function getOrdersWithItems(db, orderRows) {
+  if (!Array.isArray(orderRows) || orderRows.length === 0) return [];
+  const itemsMap = getOrderItemsMap(
+    db,
+    orderRows.map((r) => r.id)
+  );
+  return orderRows.map((row) => formatOrderRow(row, itemsMap.get(row.id) || []));
+}
+
 /**
  * 在单一 SQLite 事务内执行回执 Upsert
  * 严格校验场次状态、锁单菜品冻结、停供菜品减份兼容（new_qty <= old_qty）及 vote/portion 数量语义。
@@ -394,15 +500,15 @@ export function upsertOrderTx(db, { gathering, user, payload, isAdmin = false })
       ? []
       : Array.from(dedupMap.entries()).map(([dishId, quantity]) => ({ dishId, quantity }));
 
-    // 锁单校验（仅限制非管理员客人修改菜品）
-    if (!isAdmin && gathering.status === 'locked') {
+    // 锁单校验（仅限制非管理员客人修改菜品；兼容 status='locked' 与 autoLockMenu 厨房阶段）
+    if (!isAdmin && isGatheringMenuLocked(db, gathering)) {
       const sameSize = requestedItems.length === existingItemMap.size;
       const allSame =
         sameSize &&
         requestedItems.every((it) => existingItemMap.get(it.dishId) === it.quantity);
 
-      // 若客人切为 declined，或在已有订单上试图增删改菜品，锁单阶段不允许变更菜品
-      if (!allSame && !(isDeclined && existingItemMap.size === 0)) {
+      // 锁单阶段允许客人切换为 declined 留下缺席祝福（与取消赴约一致）；其余情况禁止增删改菜品
+      if (!allSame && !isDeclined) {
         throw new HttpError(
           409,
           4093,
@@ -411,10 +517,21 @@ export function upsertOrderTx(db, { gathering, user, payload, isAdmin = false })
       }
     }
 
-    // 校验菜品存在性、停供兼容规则和 vote/portion 数量语义
+    // 批量预取所选菜品，校验存在性、停供兼容规则和 vote/portion 数量语义
+    const dishMap = new Map();
+    if (requestedItems.length > 0) {
+      const dishPlaceholders = requestedItems.map(() => '?').join(',');
+      const dishRows = db
+        .prepare(`SELECT * FROM dishes WHERE id IN (${dishPlaceholders})`)
+        .all(...requestedItems.map((it) => it.dishId));
+      for (const d of dishRows) {
+        dishMap.set(d.id, d);
+      }
+    }
+
     const resolvedItems = [];
     for (const item of requestedItems) {
-      const dish = db.prepare('SELECT * FROM dishes WHERE id = ?').get(item.dishId);
+      const dish = dishMap.get(item.dishId);
       if (!dish) {
         throw new HttpError(400, 4005, '所选菜品不存在或已被删除');
       }

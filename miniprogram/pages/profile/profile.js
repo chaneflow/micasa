@@ -4,7 +4,7 @@
  * 往期归档场次只读浏览及主人身份密码绑定入口。
  */
 const { request, setToken } = require('../../utils/request');
-const { FILM_PALETTES, syncNativeChrome } = require('../../utils/theme');
+const { FILM_PALETTES, syncNativeChrome, getAccentColor, getDangerColor } = require('../../utils/theme');
 const { syncPageTabBar, setPageTabBarHidden } = require('../../utils/format');
 
 Page({
@@ -81,14 +81,25 @@ Page({
 
       let gathering = app.globalData.activeGathering;
       let gid = app.globalData.activeGatheringId;
-      if (!gathering || !gid) {
+      if (!gathering || !gid || !app._remoteConfigSynced) {
         try {
-          const home = await request({ url: '/api/mini/home', silent: true });
-          if (home && home.gathering && !home.requiresInviteCode) {
-            gathering = home.gathering;
-            gid = home.gathering.id;
-            app.globalData.activeGathering = gathering;
-            app.globalData.activeGatheringId = gid;
+          const home = await request({
+            url: gid ? `/api/mini/home?gatheringId=${gid}` : '/api/mini/home',
+            silent: true,
+          });
+          if (home) {
+            app.syncRemoteConfig({
+              uiCopy: home.uiCopy,
+              moduleConfig: home.moduleConfig,
+              dictionaries: home.dictionaries,
+            });
+            syncPageTabBar(this, 2);
+            if (home.gathering && !home.requiresInviteCode) {
+              gathering = home.gathering;
+              gid = home.gathering.id;
+              app.globalData.activeGathering = gathering;
+              app.globalData.activeGatheringId = gid;
+            }
           }
         } catch (e) {}
       }
@@ -118,6 +129,7 @@ Page({
         ),
         uiCopy: app.globalData.uiCopy,
         controls: (app.globalData.moduleConfig && app.globalData.moduleConfig.controls) || {},
+        dietaryOptions: (app.globalData.dictionaries && app.globalData.dictionaries.dietaryTags) || [],
       });
     } catch (e) {
       console.error('[profile] loadProfileData failed:', e);
@@ -176,7 +188,7 @@ Page({
       title: '取消本次赴约',
       content: '确定取消本场聚会的赴约与点菜记录吗？取消后仍可随时重新提交。',
       confirmText: '确认取消',
-      confirmColor: '#93564A',
+      confirmColor: getDangerColor(this.data.isNight, this.data.palette),
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -221,7 +233,15 @@ Page({
   },
 
   onEditNameInput(e) {
-    this.setData({ editName: e.detail.value });
+    if (e && e.detail && typeof e.detail.value === 'string') {
+      this.setData({ editName: e.detail.value });
+    }
+  },
+
+  onEditNameBlur(e) {
+    if (e && e.detail && typeof e.detail.value === 'string') {
+      this.setData({ editName: e.detail.value });
+    }
   },
 
   onEditNoteInput(e) {
@@ -239,8 +259,15 @@ Page({
     this.setData({ editTagMap: map });
   },
 
-  async saveProfile() {
-    const realName = (this.data.editName || '').trim();
+  async saveProfile(e) {
+    const rawFormName =
+      e && e.detail && e.detail.value && typeof e.detail.value.editName === 'string'
+        ? e.detail.value.editName
+        : this.data.editName;
+    const realName = (rawFormName || '').trim();
+    if (realName !== this.data.editName) {
+      this.setData({ editName: realName });
+    }
     if (realName.length < 2 || realName.length > 20) {
       wx.showToast({ title: '称呼需为 2 至 20 个字', icon: 'none' });
       return;
@@ -310,7 +337,7 @@ Page({
     wx.showModal({
       title: '退出登录',
       content: '退出后需重新点击微信快速登录进入，你的历史聚会与个人资料不会丢失。',
-      confirmColor: '#A8644B',
+      confirmColor: getAccentColor(this.data.isNight, this.data.palette),
       success: (res) => {
         if (!res.confirm) return;
         getApp().logout();

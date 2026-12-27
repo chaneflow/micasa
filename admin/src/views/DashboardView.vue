@@ -567,6 +567,7 @@ import {
 } from 'naive-ui';
 import { adminApi, setPendingDropInCount } from '../api/admin.js';
 import { GATHERING_STATUS_LABELS, RSVP_STATUS_LABELS } from '../constants/labels.js';
+import { renderGatheringPosterDataUrl } from '../utils/poster.js';
 
 const message = useMessage();
 const dialog = useDialog();
@@ -915,75 +916,7 @@ async function downloadPoster() {
   posterLoading.value = true;
   try {
     const blob = await adminApi.getWxaCodeBlob(dash.value.gathering.id);
-    const qrImg = await createImageBitmap(blob);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 750;
-    canvas.height = 1334;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#F5F0E8';
-    ctx.fillRect(0, 0, 750, 1334);
-
-    // 杂志内卡（兼容旧版手机浏览器，不依赖 ctx.roundRect）
-    ctx.fillStyle = '#FDFBF7';
-    ctx.beginPath();
-    const rx = 56;
-    const ry = 80;
-    const rw = 638;
-    const rh = 1174;
-    const rr = 32;
-    ctx.moveTo(rx + rr, ry);
-    ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, rr);
-    ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, rr);
-    ctx.arcTo(rx, ry + rh, rx, ry, rr);
-    ctx.arcTo(rx, ry, rx + rw, ry, rr);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#E8E0D5';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 顶部期号与标题
-    ctx.fillStyle = '#75695F';
-    ctx.font = '26px MiSerif, Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`Mi Casa · ${dash.value.gathering.issueNo}`, 375, 190);
-
-    ctx.fillStyle = '#3B3431';
-    ctx.font = '600 54px "PingFang SC", sans-serif';
-    ctx.fillText('欢迎来到我家', 375, 285);
-
-    ctx.strokeStyle = '#E8E0D5';
-    ctx.beginPath();
-    ctx.moveTo(260, 340);
-    ctx.lineTo(490, 340);
-    ctx.stroke();
-
-    ctx.fillStyle = '#3B3431';
-    ctx.font = '600 44px "PingFang SC", sans-serif';
-    ctx.fillText(dash.value.gathering.title, 375, 440);
-
-    ctx.fillStyle = '#8F5440';
-    ctx.font = '300 52px "PingFang SC", sans-serif';
-    const dateLine = `${dash.value.gathering.eventDate || ''} ${dash.value.gathering.eventTime || ''}`.trim();
-    ctx.fillText(dateLine || '期待相聚', 375, 530);
-
-    if (dash.value.gathering.announcement) {
-      ctx.fillStyle = '#75695F';
-      ctx.font = '26px "PingFang SC", sans-serif';
-      const txt = dash.value.gathering.announcement.slice(0, 26);
-      ctx.fillText(txt, 375, 620);
-    }
-
-    // 居中 280px 小程序码
-    ctx.drawImage(qrImg, (750 - 280) / 2, 740, 280, 280);
-
-    ctx.fillStyle = '#75695F';
-    ctx.font = '24px "PingFang SC", sans-serif';
-    ctx.fillText('长按识别小程序码，选几道想吃的菜', 375, 1086);
-
-    const url = canvas.toDataURL('image/png');
+    const url = await renderGatheringPosterDataUrl(dash.value.gathering, blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `micasa-${dash.value.gathering.issueNo}-poster.png`;

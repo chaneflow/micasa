@@ -13,6 +13,15 @@ export class HttpError extends Error {
   }
 }
 
+/** 校验并解析路由中的正整数 ID 参数 */
+export function parsePositiveId(raw, label = '编号') {
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n <= 0) {
+    throw new HttpError(400, 4001, `无效的${label}`);
+  }
+  return n;
+}
+
 /** Express 4 异步路由异常捕获包装器 */
 export function asyncHandler(fn) {
   return (req, res, next) => {

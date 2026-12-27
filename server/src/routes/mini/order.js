@@ -5,10 +5,15 @@
 import { nowIso } from '../../db/index.js';
 import { upsertOrderSchema } from '../../schemas/requests.js';
 import { HttpError } from '../../middleware/errorHandler.js';
-import { getOrderWithItems, upsertOrderTx, archiveExpiredGatherings } from '../../services/queries.js';
+import {
+  getOrderWithItems,
+  getOrdersWithItems,
+  upsertOrderTx,
+  archiveExpiredGatherings,
+} from '../../services/queries.js';
 import { dispatchOrderWebhook } from '../../services/webhook.js';
 
-export function registerMiniOrderRoutes(router, { db, authGuest, checkGathering }) {
+export function registerMiniOrderRoutes(router, { db, config, authGuest, checkGathering }) {
   // 读取本人在目标场次的有效赴约回执
   router.get('/gatherings/:id/order', authGuest, checkGathering, (req, res) => {
     const orderRow = db
@@ -35,17 +40,22 @@ export function registerMiniOrderRoutes(router, { db, authGuest, checkGathering 
       .join('、');
     const dietarySummary = [...order.dietaryTags, order.dietaryNote].filter(Boolean).join('、');
 
-    dispatchOrderWebhook(db, isCreate ? 'order_create' : 'order_update', {
-      gatheringId: req.gathering.id,
-      gatheringTitle: req.gathering.title,
-      guestName: req.user.real_name || '未登记来客',
-      rsvpStatus: order.rsvpStatus,
-      partySize: order.partySize,
-      eta: order.eta,
-      dishSummary,
-      dietarySummary,
-      remark: order.remark,
-    });
+    dispatchOrderWebhook(
+      db,
+      isCreate ? 'order_create' : 'order_update',
+      {
+        gatheringId: req.gathering.id,
+        gatheringTitle: req.gathering.title,
+        guestName: req.user.real_name || '未登记来客',
+        rsvpStatus: order.rsvpStatus,
+        partySize: order.partySize,
+        eta: order.eta,
+        dishSummary,
+        dietarySummary,
+        remark: order.remark,
+      },
+      config
+    );
 
     res.json({
       code: 0,
@@ -68,14 +78,19 @@ export function registerMiniOrderRoutes(router, { db, authGuest, checkGathering 
       existing.id
     );
 
-    dispatchOrderWebhook(db, 'order_cancel', {
-      gatheringId: req.gathering.id,
-      gatheringTitle: req.gathering.title,
-      guestName: req.user.real_name || '未登记来客',
-      rsvpStatus: existing.rsvp_status,
-      partySize: 0,
-      remark: '已主动取消本次赴约',
-    });
+    dispatchOrderWebhook(
+      db,
+      'order_cancel',
+      {
+        gatheringId: req.gathering.id,
+        gatheringTitle: req.gathering.title,
+        guestName: req.user.real_name || '未登记来客',
+        rsvpStatus: existing.rsvp_status,
+        partySize: 0,
+        remark: '已主动取消本次赴约',
+      },
+      config
+    );
 
     res.json({
       code: 0,
@@ -96,8 +111,9 @@ export function registerMiniOrderRoutes(router, { db, authGuest, checkGathering 
       )
       .all(req.user.id);
 
-    const history = rows.map((row) => ({
-      ...getOrderWithItems(db, row),
+    const detailedOrders = getOrdersWithItems(db, rows);
+    const history = rows.map((row, idx) => ({
+      ...detailedOrders[idx],
       gathering: {
         id: row.gathering_id,
         issueNo: row.issue_no || `Vol.${String(row.gathering_id).padStart(2, '0')}`,

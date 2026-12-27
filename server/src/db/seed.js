@@ -166,7 +166,8 @@ export function seedDatabase(db) {
 
     const gatheringCount = db.prepare('SELECT COUNT(*) AS cnt FROM gatherings').get().cnt;
     if (gatheringCount === 0) {
-      const dateStr = now.slice(0, 10);
+      const localNow = new Date();
+      const dateStr = `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, '0')}-${String(localNow.getDate()).padStart(2, '0')}`;
       db.prepare(
         `INSERT INTO gatherings (
           issue_no, title, cover_url, event_date, event_time,

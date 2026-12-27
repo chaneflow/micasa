@@ -12,12 +12,12 @@ let cachedAccessTokenExpireAt = 0;
 /** 仅用于本地无 AppSecret 联调时生成可预览占位小程序码 PNG */
 async function generateDevPlaceholderWxaCode(gatheringId) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="430" height="430" viewBox="0 0 430 430">
-    <rect width="430" height="430" rx="24" fill="#FDFBF7"/>
-    <circle cx="215" cy="215" r="184" fill="none" stroke="#3B3431" stroke-width="10" stroke-dasharray="18 12"/>
-    <circle cx="215" cy="215" r="144" fill="none" stroke="#A8644B" stroke-width="6" stroke-dasharray="10 10"/>
-    <circle cx="215" cy="215" r="76" fill="#F3E9E2"/>
-    <text x="215" y="206" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#8F5440">MI CASA</text>
-    <text x="215" y="236" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#75695F">DEV #${gatheringId}</text>
+    <rect width="430" height="430" rx="24" fill="#F9F7F2"/>
+    <circle cx="215" cy="215" r="184" fill="none" stroke="#333531" stroke-width="10" stroke-dasharray="18 12"/>
+    <circle cx="215" cy="215" r="144" fill="none" stroke="#467A6E" stroke-width="6" stroke-dasharray="10 10"/>
+    <circle cx="215" cy="215" r="76" fill="#E5F0EC"/>
+    <text x="215" y="206" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#3B6A5F">MI CASA</text>
+    <text x="215" y="236" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#6B6C66">DEV #${gatheringId}</text>
   </svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
@@ -116,7 +116,7 @@ export async function generateWxaCode(config, { gatheringId, inviteToken }) {
         check_path: false,
         width: 430,
         auto_color: false,
-        line_color: { r: 59, g: 52, b: 49 },
+        line_color: { r: 51, g: 53, b: 49 },
         is_hyaline: false,
       }),
       signal: AbortSignal.timeout(10000),

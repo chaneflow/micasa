@@ -29,7 +29,7 @@
 
       <div class="login-footer">
         <n-button quaternary size="small" @click="toggleTheme">
-          {{ isNight ? '切换日间燕麦米' : '切换夜宴深色' }}
+          {{ isNight ? '切换日间相纸' : '切换夜宴深色' }}
         </n-button>
       </div>
     </n-card>

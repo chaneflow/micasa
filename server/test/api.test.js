@@ -877,13 +877,13 @@ test('schedule privacy masking and spontaneous drop-in host approval workflow', 
     ).body.data.length;
     assert.equal(gatheringsCountAfterReq, gatheringsCountBefore);
 
-    // Duplicate pending rejected with 4092
+    // Duplicate pending rejected with 4096
     const dupRes = await request(ctx.app)
       .post('/api/mini/drop-ins')
       .set('Authorization', `Bearer ${g1Token}`)
       .send({ desiredDate: '2026-12-29', desiredTime: '19:00', partySize: 1 })
       .expect(409);
-    assert.equal(dupRes.body.code, 4092);
+    assert.equal(dupRes.body.code, 4096);
 
     // Withdraw and resubmit works cleanly
     await request(ctx.app)
@@ -1451,6 +1451,9 @@ test('auto-archives expired active/locked gatherings and promotes next upcoming 
       .send({ password: 'secret-admin-pass' })
       .expect(200);
     const adminToken = loginRes.body.data.token;
+
+    // 清空种子场次，确保任意本地时段下仅断言本次构造的过期与未来场次
+    ctx.db.prepare('DELETE FROM gatherings').run();
 
     // 创建一场已过期的默认场次与一场未来场次
     const expiredRes = await request(ctx.app)

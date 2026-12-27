@@ -4,6 +4,7 @@
  */
 import { nowIso } from '../db/index.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { sendDropInSubscribeMessage } from './wxAuth.js';
 import { computeWxTag, buildDisplayNameResolver, resequenceGatheringIssueNos } from './queries.js';
 
 /** 格式化单条临时起意申请记录 */
@@ -113,10 +114,10 @@ export function reviewDropInTx(db, { id, payload }) {
     )
     .get(id);
   if (!existing) {
-    throw new HttpError(404, 4040, '临时做客申请不存在');
+    throw new HttpError(404, 4047, '临时做客申请不存在');
   }
   if (existing.status !== 'pending') {
-    throw new HttpError(409, 4091, '该申请已处理，无需重复审批');
+    throw new HttpError(409, 4097, '该申请已处理，无需重复审批');
   }
 
   const now = nowIso();
@@ -199,4 +200,19 @@ export function reviewDropInTx(db, { id, payload }) {
       createdGatheringId: newGatheringId,
     };
   })();
+}
+
+/** 审批临时起意申请后异步下发微信一次性订阅消息（未配置模板或失败时仅告警不阻塞响应） */
+export function notifyDropInReviewed(db, config, reviewResult) {
+  if (!config?.wxDropInTmplId || !reviewResult?.request) return;
+  const reqItem = reviewResult.request;
+  const userRow = db.prepare('SELECT openid FROM users WHERE id = ?').get(reqItem.userId);
+  sendDropInSubscribeMessage(config, {
+    openid: userRow?.openid,
+    status: reqItem.status,
+    gatheringTitle: reqItem.gatheringTitle,
+    desiredDate: reqItem.desiredDate,
+    desiredTime: reqItem.desiredTime,
+    hostReply: reqItem.hostReply,
+  }).catch((err) => console.warn('[wx subscribe] review notify failed:', err.message));
 }

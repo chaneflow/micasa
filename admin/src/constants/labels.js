@@ -25,7 +25,7 @@ export const TRI_STATE_OPTIONS = [
   { label: '强制关闭', value: 'off' },
 ];
 
-/** 小程序 15 项页面级细粒度控件元数据（配置中枢与场次覆盖共用） */
+/** 小程序 19 项页面级细粒度控件元数据（配置中枢与场次覆盖共用） */
 export const PAGE_CONTROL_DEFS = [
   { key: 'hostToolbarEnabled', label: '小程序主人快捷工具条', desc: '首页顶部对主人身份展示切场次/建局/转发工具条' },
   { key: 'menuShowHotCategory', label: '点菜页「大家已点」聚合分类', desc: '左侧栏顶部展示本场已有朋友点选的菜品汇总' },

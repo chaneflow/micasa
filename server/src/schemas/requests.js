@@ -179,11 +179,18 @@ export const guideItemWriteSchema = z.object({
 });
 
 export const adminUserWriteSchema = z.object({
-  realName: z.string().trim().min(1, '请输入姓名').max(20),
+  realName: z.string().trim().min(2, '称呼至少 2 个字').max(20, '称呼最多 20 个字'),
   isHost: z.boolean().default(false),
   isBlocked: z.boolean().default(false),
   dietaryTags: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
   dietaryNote: z.string().trim().max(200).default(''),
+});
+
+export const adminUserBlockSchema = z.object({
+  isBlocked: z.boolean({
+    required_error: '请指定封禁状态',
+    invalid_type_error: '封禁状态须为布尔值',
+  }),
 });
 
 export const adminOrderWriteSchema = upsertOrderSchema.extend({

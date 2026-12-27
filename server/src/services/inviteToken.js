@@ -14,11 +14,17 @@ export function generateInviteToken(jwtSecret, gatheringId, inviteCode) {
     .slice(0, 24);
 }
 
-/** 恒定时间比对客户端传入的 inviteToken 是否有效 */
-export function verifyInviteToken(jwtSecret, gatheringId, inviteCode, token) {
+/**
+ * 恒定时间比对客户端传入的 inviteToken 是否有效
+ * @param {object} [options]
+ * @param {boolean} [options.allowScenePrefix=false] 是否兼容小程序码 scene 16 位截断签名
+ */
+export function verifyInviteToken(jwtSecret, gatheringId, inviteCode, token, options = {}) {
   if (!inviteCode) return true;
   if (!token || typeof token !== 'string') return false;
-  const expected = generateInviteToken(jwtSecret, gatheringId, inviteCode);
+  const fullExpected = generateInviteToken(jwtSecret, gatheringId, inviteCode);
+  const expected =
+    options.allowScenePrefix && token.length === 16 ? fullExpected.slice(0, 16) : fullExpected;
   const a = Buffer.from(token);
   const b = Buffer.from(expected);
   if (a.length !== b.length) return false;

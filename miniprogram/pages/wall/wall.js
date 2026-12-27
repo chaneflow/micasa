@@ -114,17 +114,36 @@ Page({
       }
 
       let gid = app.globalData.activeGatheringId;
-      if (!gid) {
-        const home = await request({ url: '/api/mini/home', silent });
-        if (home.gathering && !home.requiresInviteCode) {
-          gid = home.gathering.id;
-          app.globalData.activeGatheringId = gid;
-          app.globalData.activeGathering = home.gathering;
+      if (!gid || !app._remoteConfigSynced) {
+        const home = await request({
+          url: gid ? `/api/mini/home?gatheringId=${gid}` : '/api/mini/home',
+          silent,
+        });
+        if (home) {
+          app.syncRemoteConfig({
+            uiCopy: home.uiCopy,
+            moduleConfig: home.moduleConfig,
+            dictionaries: home.dictionaries,
+          });
+          syncPageTabBar(this, 1);
+          if (!gid && home.gathering && !home.requiresInviteCode) {
+            gid = home.gathering.id;
+            app.globalData.activeGatheringId = gid;
+            app.globalData.activeGathering = home.gathering;
+          }
         }
       }
 
       if (!gid) {
-        this.setData({ loading: false, loadError: false, gathering: null, hasContent: false, hasMyOrder: false });
+        this.setData({
+          loading: false,
+          loadError: false,
+          gathering: null,
+          hasContent: false,
+          hasMyOrder: false,
+          uiCopy: app.globalData.uiCopy,
+          controls: (app.globalData.moduleConfig && app.globalData.moduleConfig.controls) || {},
+        });
         return;
       }
 

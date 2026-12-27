@@ -46,9 +46,34 @@ function resolveIsNight(mode) {
   }
 }
 
+function getPaletteSpec(palette) {
+  return PALETTE_MAP[normalizePalette(palette || getStoredPalette())] || FILM_PALETTES[0];
+}
+
 function getPageBgColor(isNight, palette) {
-  const cfg = PALETTE_MAP[normalizePalette(palette || getStoredPalette())];
+  const cfg = getPaletteSpec(palette);
   return isNight ? cfg.nightBg : cfg.dayBg;
+}
+
+function getAccentColor(isNight, palette) {
+  const cfg = getPaletteSpec(palette);
+  return isNight ? cfg.nightAccent : cfg.dayAccent;
+}
+
+function getDangerColor(isNight, palette) {
+  const cfg = getPaletteSpec(palette);
+  return (isNight ? cfg.nightRose : cfg.dayRose) || getAccentColor(isNight, palette);
+}
+
+function hexToRgbaString(hex, alpha) {
+  const clean = String(hex || '').replace('#', '');
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) {
+    return `rgba(70, 122, 110, ${alpha})`;
+  }
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 function buildThemeClass(isNight, palette) {
@@ -83,7 +108,11 @@ module.exports = {
   getStoredPalette,
   setStoredPalette,
   resolveIsNight,
+  getPaletteSpec,
   getPageBgColor,
+  getAccentColor,
+  getDangerColor,
+  hexToRgbaString,
   buildThemeClass,
   syncNativeChrome,
 };

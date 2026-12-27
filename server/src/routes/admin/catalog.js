@@ -25,6 +25,20 @@ import {
 } from '../../services/ordering.js';
 import { parsePositiveId } from './helpers.js';
 
+/** 仅当某上传图片路径不再被任何菜品或聚会场次引用时，才安全删除磁盘文件 */
+export function deleteUploadIfUnreferenced(db, uploadsDir, urlPath) {
+  if (!urlPath || typeof urlPath !== 'string') return;
+  const inDishes = db
+    .prepare('SELECT 1 FROM dishes WHERE thumb_url = ? OR image_url = ? LIMIT 1')
+    .get(urlPath, urlPath);
+  if (inDishes) return;
+  const inGatherings = db
+    .prepare('SELECT 1 FROM gatherings WHERE cover_url = ? LIMIT 1')
+    .get(urlPath);
+  if (inGatherings) return;
+  safeDeleteUpload(uploadsDir, urlPath);
+}
+
 export function registerAdminCatalogRoutes(router, { db, config }) {
   // 内存接收上传图片，限制单文件 15MB 且仅允许 image/* MIME
   const upload = multer({
@@ -232,12 +246,12 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
       }
     })();
 
-    // 清理被替换的旧菜品缩略图与预览大图
+    // 清理不再被任何记录引用的旧菜品缩略图与预览大图
     if (existing.thumb_url && existing.thumb_url !== body.thumbUrl) {
-      safeDeleteUpload(config.uploadsDir, existing.thumb_url);
+      deleteUploadIfUnreferenced(db, config.uploadsDir, existing.thumb_url);
     }
     if (existing.image_url && existing.image_url !== body.imageUrl) {
-      safeDeleteUpload(config.uploadsDir, existing.image_url);
+      deleteUploadIfUnreferenced(db, config.uploadsDir, existing.image_url);
     }
 
     const dish = getDishesWithStats(db, { includeUnavailable: true }).find((d) => d.id === id);
@@ -253,8 +267,8 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
       db.prepare('DELETE FROM dishes WHERE id = ?').run(id);
       normalizeOrder(db, 'dishes', { column: 'category_id', value: existing.category_id });
     })();
-    if (existing.thumb_url) safeDeleteUpload(config.uploadsDir, existing.thumb_url);
-    if (existing.image_url) safeDeleteUpload(config.uploadsDir, existing.image_url);
+    if (existing.thumb_url) deleteUploadIfUnreferenced(db, config.uploadsDir, existing.thumb_url);
+    if (existing.image_url) deleteUploadIfUnreferenced(db, config.uploadsDir, existing.image_url);
 
     res.json({ code: 0, data: { deleted: true } });
   });
@@ -282,7 +296,7 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
       if (type === 'cover') {
         const result = await processCoverImage(req.file.buffer, config.uploadsDir);
         if (req.body?.oldCoverUrl) {
-          safeDeleteUpload(config.uploadsDir, req.body.oldCoverUrl);
+          deleteUploadIfUnreferenced(db, config.uploadsDir, req.body.oldCoverUrl);
         }
         return res.json({ code: 0, data: result });
       }
@@ -291,8 +305,8 @@ export function registerAdminCatalogRoutes(router, { db, config }) {
       const result = await processDishImage(req.file.buffer, config.uploadsDir, {
         desaturate: Boolean(moduleCfg.dishImageDesaturate),
       });
-      if (req.body?.oldThumbUrl) safeDeleteUpload(config.uploadsDir, req.body.oldThumbUrl);
-      if (req.body?.oldImageUrl) safeDeleteUpload(config.uploadsDir, req.body.oldImageUrl);
+      if (req.body?.oldThumbUrl) deleteUploadIfUnreferenced(db, config.uploadsDir, req.body.oldThumbUrl);
+      if (req.body?.oldImageUrl) deleteUploadIfUnreferenced(db, config.uploadsDir, req.body.oldImageUrl);
 
       res.json({ code: 0, data: result });
     })

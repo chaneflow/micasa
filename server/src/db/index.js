@@ -49,7 +49,7 @@ export function createDatabase(dbPath = ':memory:', options = {}) {
   return db;
 }
 
-const CURRENT_SCHEMA_VERSION = 4;
+const CURRENT_SCHEMA_VERSION = 5;
 
 function runMigrations(db) {
   const currentVersion = Number(db.pragma('user_version', { simple: true }) || 0);
@@ -90,6 +90,15 @@ function runMigrations(db) {
     // v4：统一将 categories / dishes / activities / guide_items 整理为从 1 开始的连续序号
     if (currentVersion < 4) {
       normalizeAllOrders(db);
+    }
+    // v5：补齐 orders(user_id) 与 gathering_access(user_id) 高频查询索引
+    if (currentVersion < 5) {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_orders_user_status
+          ON orders(user_id, status, rsvp_status);
+        CREATE INDEX IF NOT EXISTS idx_gathering_access_user
+          ON gathering_access(user_id);
+      `);
     }
     db.pragma(`user_version = ${CURRENT_SCHEMA_VERSION}`);
   })();
@@ -141,6 +150,9 @@ function initSchema(db) {
       FOREIGN KEY (gathering_id) REFERENCES gatherings(id) ON DELETE CASCADE,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE INDEX IF NOT EXISTS idx_gathering_access_user
+      ON gathering_access(user_id);
 
     CREATE TABLE IF NOT EXISTS categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -202,6 +214,9 @@ function initSchema(db) {
 
     CREATE INDEX IF NOT EXISTS idx_orders_gathering_active
       ON orders(gathering_id, status, rsvp_status);
+
+    CREATE INDEX IF NOT EXISTS idx_orders_user_status
+      ON orders(user_id, status, rsvp_status);
 
     CREATE TABLE IF NOT EXISTS order_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

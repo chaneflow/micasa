@@ -80,7 +80,7 @@
 }
 
 .palette-desc {
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: var(--c-ink-2);
 }
 

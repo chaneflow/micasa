@@ -17,7 +17,8 @@
 }
 
 .brand-title-cn.is-serif-brand {
-  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-family: var(--font-sans);
+  font-weight: 800;
 }
 
 .login-lead {

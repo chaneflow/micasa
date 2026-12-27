@@ -40,20 +40,39 @@ const server = app.listen(config.port, () => {
   console.log(`[micasa] server listening on http://0.0.0.0:${config.port} (${config.nodeEnv})`);
 });
 
-/** 优雅关闭 HTTP 服务、刷盘 WAL 日志并释放 SQLite 句柄 */
+let isShuttingDown = false;
+
+/** 优雅关闭 HTTP 服务、刷盘 WAL 日志并释放 SQLite 句柄（含重入保护与 5s 强制刷盘退出保底） */
 function shutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
   console.log(`[micasa] received ${signal}, closing gracefully...`);
   if (backupTimer) clearInterval(backupTimer);
   clearInterval(archiveTimer);
-  server.close(() => {
+
+  const finalizeClose = (exitCode = 0) => {
     try {
-      db.pragma('wal_checkpoint(TRUNCATE)');
+      if (db.open) {
+        db.pragma('wal_checkpoint(TRUNCATE)');
+        db.close();
+      }
     } catch {
       // 忽略停机刷盘异常
     }
-    db.close();
-    process.exit(0);
+    process.exit(exitCode);
+  };
+
+  const forceTimer = setTimeout(() => {
+    console.warn('[micasa] graceful shutdown timed out, forcing WAL checkpoint and exit...');
+    finalizeClose(0);
+  }, 5000);
+  forceTimer.unref();
+
+  server.close(() => {
+    clearTimeout(forceTimer);
+    finalizeClose(0);
   });
+  server.closeAllConnections?.();
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));

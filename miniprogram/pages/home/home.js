@@ -5,7 +5,7 @@
  */
 const { request } = require('../../utils/request');
 const { resolveAssetUrl } = require('../../utils/config');
-const { syncNativeChrome } = require('../../utils/theme');
+const { syncNativeChrome, getAccentColor } = require('../../utils/theme');
 const { formatDisplayDate, formatClock, formatYmd, getOffsetYmd, getWeekendYmd } = require('../../utils/date');
 const { drawInviteShareImage } = require('../../utils/shareCard');
 const { getRsvpLabel, syncPageTabBar, setPageTabBarHidden } = require('../../utils/format');
@@ -16,6 +16,7 @@ Page({
     palette: 'fuji',
     themeClass: 'palette-fuji',
     pageBgColor: '#F9F7F2',
+    accentColor: '#467A6E',
     scrolled: false,
     loading: true,
     loadError: false,
@@ -110,6 +111,7 @@ Page({
       palette: app.globalData.palette,
       themeClass: app.globalData.themeClass,
       pageBgColor: app.globalData.pageBgColor,
+      accentColor: getAccentColor(app.globalData.isNight, app.globalData.palette),
     });
 
     syncPageTabBar(this, 0);
@@ -314,6 +316,7 @@ Page({
         palette,
         themeClass: app.globalData.themeClass,
         pageBgColor: app.globalData.pageBgColor,
+        accentColor: getAccentColor(isNight, palette),
         user: data.user,
         gathering,
         coverFullUrl: gathering && gathering.coverUrl && !requiresInviteCode ? resolveAssetUrl(gathering.coverUrl) : '',
@@ -354,9 +357,10 @@ Page({
           eventDate: gathering.eventDate,
           eventTime: gathering.eventTime,
           coverFull,
+          palette,
         });
         if (shareDigest !== this._lastShareDigest || !this.data.shareImagePath) {
-          drawInviteShareImage(this, '#shareCanvas', gathering, coverFull).then((imgPath) => {
+          drawInviteShareImage(this, '#shareCanvas', gathering, coverFull, palette).then((imgPath) => {
             if (imgPath) {
               this._lastShareDigest = shareDigest;
               this.setData({ shareImagePath: imgPath });
@@ -556,7 +560,7 @@ Page({
     wx.showModal({
       title: '撤回申请',
       content: '确定撤回这条临时做客申请吗？',
-      confirmColor: '#A8644B',
+      confirmColor: getAccentColor(this.data.isNight, this.data.palette),
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -637,7 +641,7 @@ Page({
     wx.showModal({
       title: cfg.title,
       content: cfg.content,
-      confirmColor: '#A8644B',
+      confirmColor: getAccentColor(this.data.isNight, this.data.palette),
       success: async (res) => {
         if (!res.confirm) return;
         this.setData({ reviewingDropInId: id });

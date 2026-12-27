@@ -32,53 +32,57 @@
       />
     </view>
 
-    <view class="field-block">
-      <input
-        class="name-input {{focused ? 'is-focused' : ''}}"
-        type="nickname"
-        maxlength="20"
-        value="{{realName}}"
-        placeholder="{{uiCopy.registerInputPlaceholder || '输入真实姓名或常用称呼'}}"
-        placeholder-class="ph-text"
-        bindinput="onNameInput"
-        bindfocus="onNameFocus"
-        bindblur="onNameBlur"
-      />
-      <view class="privacy-note t-caption">{{uiCopy.registerPrivacyNotice}}</view>
-    </view>
-
-    <view class="field-block" wx:if="{{dietaryOptions.length > 0}}">
-      <view class="t-h3 block-label">{{uiCopy.registerDietaryTitle || '平时有哪些忌口（选填）'}}</view>
-      <view class="chip-grid">
-        <view
-          wx:for="{{dietaryOptions}}"
-          wx:key="*this"
-          class="chip-item {{selectedTagMap[item] ? 'is-selected' : ''}}"
-          data-tag="{{item}}"
-          bindtap="toggleTag"
-        >
-          <text wx:if="{{selectedTagMap[item]}}" class="chip-check">✓</text>
-          <text>{{item}}</text>
-        </view>
+    <form bindsubmit="onSubmit">
+      <view class="field-block">
+        <input
+          class="name-input {{focused ? 'is-focused' : ''}}"
+          type="nickname"
+          name="realName"
+          maxlength="20"
+          value="{{realName}}"
+          placeholder="{{uiCopy.registerInputPlaceholder || '输入真实姓名或常用称呼'}}"
+          placeholder-class="ph-text"
+          bindinput="onNameInput"
+          bindchange="onNameInput"
+          bindfocus="onNameFocus"
+          bindblur="onNameBlur"
+        />
+        <view class="privacy-note t-caption">{{uiCopy.registerPrivacyNotice}}</view>
       </view>
-      <input
-        class="note-input"
-        maxlength="120"
-        value="{{dietaryNote}}"
-        placeholder="{{uiCopy.registerDietaryNotePlaceholder || '补充其他忌口或过敏原（选填）'}}"
-        placeholder-class="ph-text"
-        bindinput="onNoteInput"
-      />
-    </view>
 
-    <view class="submit-wrap">
-      <button
-        class="btn-primary"
-        hover-class="btn-primary-hover"
-        loading="{{submitting}}"
-        bindtap="onSubmit"
-      >{{uiCopy.registerSubmitBtn || '记住了，进去看看'}}</button>
-      <view class="back-login-link" bindtap="onBackToLogin">返回微信登录页</view>
-    </view>
+      <view class="field-block" wx:if="{{dietaryOptions.length > 0}}">
+        <view class="t-h3 block-label">{{uiCopy.registerDietaryTitle || '平时有哪些忌口（选填）'}}</view>
+        <view class="chip-grid">
+          <view
+            wx:for="{{dietaryOptions}}"
+            wx:key="*this"
+            class="chip-item {{selectedTagMap[item] ? 'is-selected' : ''}}"
+            data-tag="{{item}}"
+            bindtap="toggleTag"
+          >
+            <text wx:if="{{selectedTagMap[item]}}" class="chip-check">✓</text>
+            <text>{{item}}</text>
+          </view>
+        </view>
+        <input
+          class="note-input"
+          maxlength="200"
+          value="{{dietaryNote}}"
+          placeholder="{{uiCopy.registerDietaryNotePlaceholder || '补充其他忌口或过敏原（选填）'}}"
+          placeholder-class="ph-text"
+          bindinput="onNoteInput"
+        />
+      </view>
+
+      <view class="submit-wrap">
+        <button
+          class="btn-primary"
+          hover-class="btn-primary-hover"
+          loading="{{submitting}}"
+          form-type="submit"
+        >{{uiCopy.registerSubmitBtn || '记住了，进去看看'}}</button>
+        <view class="back-login-link" bindtap="onBackToLogin">返回微信登录页</view>
+      </view>
+    </form>
   </view>
 </view>

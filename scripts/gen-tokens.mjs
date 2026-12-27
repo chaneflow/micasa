@@ -269,18 +269,31 @@ function genAvatarTokensWxss(tokens) {
 }
 
 function genMiniprogramPalettesJs(tokens) {
-  const list = tokens.palettes.map((p) => ({
-    key: p.key,
-    label: p.label,
-    fullLabel: p.fullLabel,
-    filmName: p.filmName,
-    desc: p.desc,
-    swatch: p.light.primaryFill,
-    dayBg: p.light.bg,
-    nightBg: p.night.bg,
-    dayAccent: p.light.primaryFill,
-    nightAccent: p.night.primaryFill,
-  }));
+  const list = tokens.palettes.map((p) => {
+    const lightResolved = resolvePaletteMode(tokens, p, 'light');
+    const nightResolved = resolvePaletteMode(tokens, p, 'night');
+    return {
+      key: p.key,
+      label: p.label,
+      fullLabel: p.fullLabel,
+      filmName: p.filmName,
+      desc: p.desc,
+      swatch: p.light.primaryFill,
+      dayBg: p.light.bg,
+      nightBg: p.night.bg,
+      dayCard: p.light.card,
+      nightCard: p.night.card,
+      dayInk: p.light.ink,
+      dayInk2: p.light.ink2,
+      dayLine: p.light.lineSolid,
+      dayPrimaryText: p.light.primaryText,
+      dayPrimaryTint: p.light.primaryTint,
+      dayAccent: p.light.primaryFill,
+      nightAccent: p.night.primaryFill,
+      dayRose: lightResolved.semantic.rose.fill,
+      nightRose: nightResolved.semantic.rose.fill,
+    };
+  });
   return [
     BANNER,
     `const DEFAULT_PALETTE = ${JSON.stringify(tokens.default)};`,

@@ -13,8 +13,17 @@ const FILM_PALETTES = [
     "swatch": "#467A6E",
     "dayBg": "#F9F7F2",
     "nightBg": "#181C1B",
+    "dayCard": "#FFFEFB",
+    "nightCard": "#222726",
+    "dayInk": "#333531",
+    "dayInk2": "#6B6C66",
+    "dayLine": "#E6E2D8",
+    "dayPrimaryText": "#3B6A5F",
+    "dayPrimaryTint": "#E5F0EC",
     "dayAccent": "#467A6E",
-    "nightAccent": "#76ADA1"
+    "nightAccent": "#76ADA1",
+    "dayRose": "#AA524B",
+    "nightRose": "#D98B7A"
   },
   {
     "key": "pro400h",
@@ -25,8 +34,17 @@ const FILM_PALETTES = [
     "swatch": "#527896",
     "dayBg": "#F8F8F5",
     "nightBg": "#181C20",
+    "dayCard": "#FFFFFF",
+    "nightCard": "#22272D",
+    "dayInk": "#2E363E",
+    "dayInk2": "#5F6A74",
+    "dayLine": "#E2E6EA",
+    "dayPrimaryText": "#41637E",
+    "dayPrimaryTint": "#E8F0F6",
     "dayAccent": "#527896",
-    "nightAccent": "#82A6C4"
+    "nightAccent": "#82A6C4",
+    "dayRose": "#AA524B",
+    "nightRose": "#D98B7A"
   },
   {
     "key": "kodak",
@@ -37,8 +55,17 @@ const FILM_PALETTES = [
     "swatch": "#9E6828",
     "dayBg": "#FAF7F1",
     "nightBg": "#1C1916",
+    "dayCard": "#FFFDF9",
+    "nightCard": "#26221E",
+    "dayInk": "#3B3128",
+    "dayInk2": "#6E6154",
+    "dayLine": "#E7DFD2",
+    "dayPrimaryText": "#85581A",
+    "dayPrimaryTint": "#F7ECDC",
     "dayAccent": "#9E6828",
-    "nightAccent": "#DDA25B"
+    "nightAccent": "#DDA25B",
+    "dayRose": "#94405F",
+    "nightRose": "#D97C9C"
   },
   {
     "key": "portra400",
@@ -49,8 +76,17 @@ const FILM_PALETTES = [
     "swatch": "#A0624E",
     "dayBg": "#FAF6F3",
     "nightBg": "#1D1816",
+    "dayCard": "#FFFDFB",
+    "nightCard": "#28221F",
+    "dayInk": "#3A302C",
+    "dayInk2": "#6E625D",
+    "dayLine": "#EDE3DD",
+    "dayPrimaryText": "#8C5341",
+    "dayPrimaryTint": "#F8EBE5",
     "dayAccent": "#A0624E",
-    "nightAccent": "#E0A28C"
+    "nightAccent": "#E0A28C",
+    "dayRose": "#94405F",
+    "nightRose": "#D97C9C"
   },
   {
     "key": "lomo",
@@ -61,8 +97,17 @@ const FILM_PALETTES = [
     "swatch": "#6B5B8C",
     "dayBg": "#F8F7F5",
     "nightBg": "#1A1820",
+    "dayCard": "#FFFEFC",
+    "nightCard": "#24222B",
+    "dayInk": "#312F38",
+    "dayInk2": "#67646F",
+    "dayLine": "#E6E3EA",
+    "dayPrimaryText": "#594A78",
+    "dayPrimaryTint": "#EEEAF4",
     "dayAccent": "#6B5B8C",
-    "nightAccent": "#A897C9"
+    "nightAccent": "#A897C9",
+    "dayRose": "#AA524B",
+    "nightRose": "#D98B7A"
   },
   {
     "key": "vista400",
@@ -73,8 +118,17 @@ const FILM_PALETTES = [
     "swatch": "#933D52",
     "dayBg": "#FAF6F7",
     "nightBg": "#1D1719",
+    "dayCard": "#FFFDFD",
+    "nightCard": "#282023",
+    "dayInk": "#382F32",
+    "dayInk2": "#6E6064",
+    "dayLine": "#EAE0E3",
+    "dayPrimaryText": "#7D3043",
+    "dayPrimaryTint": "#F7E8EC",
     "dayAccent": "#933D52",
-    "nightAccent": "#DC8398"
+    "nightAccent": "#DC8398",
+    "dayRose": "#B85D32",
+    "nightRose": "#E0865B"
   }
 ];
 

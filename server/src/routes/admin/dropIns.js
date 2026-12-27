@@ -4,8 +4,7 @@
  */
 import { dropInReviewSchema } from '../../schemas/requests.js';
 import { HttpError } from '../../middleware/errorHandler.js';
-import { listAllDropIns, reviewDropInTx } from '../../services/dropIns.js';
-import { sendDropInSubscribeMessage } from '../../services/wxAuth.js';
+import { listAllDropIns, reviewDropInTx, notifyDropInReviewed } from '../../services/dropIns.js';
 import { parsePositiveId } from './helpers.js';
 
 export function registerAdminDropInRoutes(router, { db, config }) {
@@ -27,19 +26,7 @@ export function registerAdminDropInRoutes(router, { db, config }) {
     const id = parsePositiveId(req.params.id, '申请编号');
     const payload = dropInReviewSchema.parse(req.body);
     const result = reviewDropInTx(db, { id, payload });
-    if (config?.wxDropInTmplId && result?.request) {
-      const userRow = db
-        .prepare('SELECT openid FROM users WHERE id = ?')
-        .get(result.request.userId);
-      sendDropInSubscribeMessage(config, {
-        openid: userRow?.openid,
-        status: result.request.status,
-        gatheringTitle: result.request.gatheringTitle,
-        desiredDate: result.request.desiredDate,
-        desiredTime: result.request.desiredTime,
-        hostReply: result.request.hostReply,
-      }).catch((err) => console.warn('[wx subscribe] admin review notify failed:', err.message));
-    }
+    notifyDropInReviewed(db, config, result);
     res.json({ code: 0, data: result });
   });
 
@@ -48,7 +35,7 @@ export function registerAdminDropInRoutes(router, { db, config }) {
     const id = parsePositiveId(req.params.id, '申请编号');
     const info = db.prepare('DELETE FROM drop_in_requests WHERE id = ?').run(id);
     if (info.changes === 0) {
-      throw new HttpError(404, 4040, '临时做客申请不存在');
+      throw new HttpError(404, 4047, '临时做客申请不存在');
     }
     res.json({ code: 0, data: { deleted: true, id } });
   });

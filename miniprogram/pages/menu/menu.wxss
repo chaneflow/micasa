@@ -115,7 +115,7 @@
   border-radius: 999rpx;
   background-color: var(--c-primary-tint);
   color: var(--c-primary-text);
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -313,6 +313,7 @@
 }
 
 .vote-pill {
+  position: relative;
   width: 58rpx;
   height: 58rpx;
   padding: 0;
@@ -327,6 +328,16 @@
   line-height: 1;
   box-sizing: border-box;
   flex-shrink: 0;
+}
+
+.vote-pill::after,
+.step-btn::after {
+  content: '';
+  position: absolute;
+  top: -16rpx;
+  right: -16rpx;
+  bottom: -16rpx;
+  left: -16rpx;
 }
 
 .vote-pill.is-selected {
@@ -346,6 +357,7 @@
 }
 
 .step-btn {
+  position: relative;
   width: 58rpx;
   height: 58rpx;
   border-radius: 50%;

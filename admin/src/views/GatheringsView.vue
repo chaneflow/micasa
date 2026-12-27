@@ -122,7 +122,7 @@
 
           <n-form-item label="本场专属模块与控件覆盖（留空沿用全局配置）">
             <n-collapse style="width: 100%">
-              <n-collapse-item title="展开配置本场专属主题与全部 15 项页面控件覆盖" name="overrides">
+              <n-collapse-item :title="`展开配置本场专属主题与全部 ${controlOverrideDefs.length} 项页面控件覆盖`" name="overrides">
                 <n-space vertical style="width: 100%" :size="10">
                   <n-space align="center" justify="space-between">
                     <span>本场默认主题覆盖</span>
@@ -132,7 +132,7 @@
                       style="width: 140px"
                       :options="[
                         { label: '沿用全局', value: '' },
-                        { label: '日间燕麦米', value: 'light' },
+                        { label: '日间相纸', value: 'light' },
                         { label: '夜宴深色', value: 'night' },
                         { label: '跟随系统', value: 'system' },
                       ]"
@@ -173,7 +173,7 @@
 /**
  * 聚会场次全量管理视图
  * 支持草稿/开放/锁单/归档流转、4:3 封面图上传与清空回退、复制开新局、
- * 删前固化菜品永久场次计数，以及单场专属 15 项页面控件覆盖。
+ * 删前固化菜品永久场次计数，以及单场专属页面控件覆盖。
  */
 import { ref, h, onMounted } from 'vue';
 import {

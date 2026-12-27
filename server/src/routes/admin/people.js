@@ -4,11 +4,15 @@
  */
 import crypto from 'node:crypto';
 import { nowIso } from '../../db/index.js';
-import { adminOrderWriteSchema, adminUserWriteSchema } from '../../schemas/requests.js';
+import {
+  adminOrderWriteSchema,
+  adminUserWriteSchema,
+  adminUserBlockSchema,
+} from '../../schemas/requests.js';
 import { HttpError } from '../../middleware/errorHandler.js';
 import {
   formatUser,
-  getOrderWithItems,
+  getOrdersWithItems,
   upsertOrderTx,
   buildDisplayNameResolver,
   computeWxTag,
@@ -46,10 +50,11 @@ export function registerAdminPeopleRoutes(router, { db }) {
       userIdKey: 'user_id',
     });
 
+    const detailedOrders = getOrdersWithItems(db, rows);
     res.json({
       code: 0,
-      data: rows.map((r) => ({
-        ...getOrderWithItems(db, r),
+      data: rows.map((r, idx) => ({
+        ...detailedOrders[idx],
         userName: resolveName(r),
         wxTag: computeWxTag(r.user_openid),
         gatheringTitle: r.gathering_title,
@@ -177,7 +182,8 @@ export function registerAdminPeopleRoutes(router, { db }) {
     const id = parsePositiveId(req.params.id, '用户编号');
     const existing = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
     if (!existing) throw new HttpError(404, 4042, '用户不存在');
-    const nextBlocked = req.body?.isBlocked ? 1 : 0;
+    const body = adminUserBlockSchema.parse(req.body);
+    const nextBlocked = body.isBlocked ? 1 : 0;
     db.prepare('UPDATE users SET is_blocked = ?, updated_at = ? WHERE id = ?').run(
       nextBlocked,
       nowIso(),

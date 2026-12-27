@@ -657,6 +657,7 @@ button.hero-cta-pill,
 }
 
 .stepper-btn {
+  position: relative;
   width: 72rpx;
   height: 72rpx;
   line-height: 68rpx;
@@ -666,6 +667,15 @@ button.hero-cta-pill,
   border: 1rpx solid var(--c-line);
   font-size: 36rpx;
   color: var(--c-ink);
+}
+
+.stepper-btn::after {
+  content: '';
+  position: absolute;
+  top: -10rpx;
+  right: -10rpx;
+  bottom: -10rpx;
+  left: -10rpx;
 }
 
 .stepper-val {

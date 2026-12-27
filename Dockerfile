@@ -11,6 +11,7 @@ FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV TZ=Asia/Shanghai
 ENV PORT=7002
 ENV DATA_DIR=/app/data
 ENV TRUST_PROXY=1

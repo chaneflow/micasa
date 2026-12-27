@@ -23,6 +23,10 @@ const envSchema = z.object({
   WX_APPID: z.string().trim().default(''),
   WX_APPSECRET: z.string().trim().default(''),
   WX_DROPIN_TMPL_ID: z.string().trim().default(''),
+  ALLOW_PRIVATE_WEBHOOK: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true' || v === '1'),
   DEV_MOCK_WX: z
     .string()
     .optional()
@@ -43,6 +47,7 @@ export function loadConfig(overrides = {}) {
     WX_APPID: process.env.WX_APPID,
     WX_APPSECRET: process.env.WX_APPSECRET,
     WX_DROPIN_TMPL_ID: process.env.WX_DROPIN_TMPL_ID,
+    ALLOW_PRIVATE_WEBHOOK: process.env.ALLOW_PRIVATE_WEBHOOK,
     DEV_MOCK_WX: process.env.DEV_MOCK_WX,
     ...overrides,
   };
@@ -84,6 +89,7 @@ export function loadConfig(overrides = {}) {
     wxAppId: parsed.WX_APPID,
     wxAppSecret: parsed.WX_APPSECRET,
     wxDropInTmplId: parsed.WX_DROPIN_TMPL_ID,
+    allowPrivateWebhook: parsed.ALLOW_PRIVATE_WEBHOOK,
     devMockWx: parsed.DEV_MOCK_WX,
   };
 }
