@@ -1,8 +1,9 @@
 services:
   micasa:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # 默认从 Docker Hub 拉取多架构镜像（支持 linux/amd64 与 linux/arm64）
+    image: chaneee/micasa:latest
+    # 如需使用 GitHub Container Registry 备用源，可替换为：
+    # image: ghcr.io/chaneflow/micasa:latest
     container_name: micasa
     restart: unless-stopped
     ports:

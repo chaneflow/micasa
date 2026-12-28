@@ -1,5 +1,5 @@
-# Stage 1: Build Vue 3 + Naive UI admin static assets
-FROM node:22-bookworm-slim AS admin-builder
+# Stage 1: Build Vue 3 + Naive UI admin static assets on native build platform
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS admin-builder
 WORKDIR /build/admin
 COPY admin/package.json admin/package-lock.json* ./
 RUN npm ci
@@ -9,6 +9,11 @@ RUN npm run build
 # Stage 2: Runtime server (Debian slim for prebuilt better-sqlite3 & sharp)
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
+
+LABEL org.opencontainers.image.title="Mi Casa" \
+      org.opencontainers.image.description="欢迎来到我家 · Mi Casa 自托管家庭聚会点菜与待客系统" \
+      org.opencontainers.image.source="https://github.com/chaneflow/micasa" \
+      org.opencontainers.image.licenses="MIT"
 
 ENV NODE_ENV=production
 ENV TZ=Asia/Shanghai
